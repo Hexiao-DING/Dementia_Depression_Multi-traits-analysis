@@ -1,19 +1,18 @@
 #@author: Li Na, SCU, SKLB
 # NOTE: The code below uses DEM as an example.
-
 # ============================================================
 # CellChat: Control vs DEM
 # ============================================================
+# DEM: Exclude Ependymal cell; MDD: Exclude Mixed/Unknown
+set.seed(123)
+
 library(CellChat)
 data(CellChatDB.human)
-set.seed(123)
 future::plan("multicore", workers = 6)
-
 group.ctrl <- "Control"
 group.case <- "DEM"
 outdir <- "./06_snRNA_CellChat/DEM"
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
-
 
 # ============================================================
 # 1. Read the Seurat data
