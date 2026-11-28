@@ -1,3 +1,4 @@
+#@author: Li Na, SCU, SKLB
 # ==================== Packages ====================
 library(data.table)
 library(coloc)
