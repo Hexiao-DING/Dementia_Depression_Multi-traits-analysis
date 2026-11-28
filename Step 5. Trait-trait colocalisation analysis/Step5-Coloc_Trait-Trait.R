@@ -1,10 +1,10 @@
+#@author: Li Na, SCU, SKLB
+
 # ============================================================
 # Coloc: MTAG-based pairwise colocalization
 # ============================================================
-
 library(data.table)
 library(coloc)
-
 
 # -------------------- 1. Parameters --------------------
 
