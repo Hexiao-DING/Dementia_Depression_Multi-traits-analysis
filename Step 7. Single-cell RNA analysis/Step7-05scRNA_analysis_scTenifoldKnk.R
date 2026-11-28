@@ -1,6 +1,14 @@
 #@author: Li Na, SCU, SKLB
 
 # NOTE: The code below uses DEM as an example.
+# DEM data
+# load("./03_snRNA_qc/DEM/seurat_dem.Rdata")
+# AD data (subset)
+# load("./03_snRNA_qc/DEM/seurat_ad.Rdata")
+# MDD data
+# load("./03_snRNA_qc/MDD/final_seurat_mdd.Rdata")
+# DEM: Exclude Ependymal cell; MDD: Exclude Mixed/Unknown
+
 set.seed(123)
 
 load("./03_snRNA_qc/DEM/seurat_dem.Rdata")
