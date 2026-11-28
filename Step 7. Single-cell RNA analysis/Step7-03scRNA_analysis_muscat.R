@@ -1,88 +1,87 @@
-load(file='Data/seurat_obj_noPDD.Rdata')
-obj <- seurat_obj_noPDD
-DimPlot(obj,reduction = 'umap',group.by = c('orig.ident','diagnosis','cell.type'))  
-obj <- obj[rowSums(GetAssayData(obj,layer = 'counts') > 0) > 10, ]  
-sce <- as.SingleCellExperiment(obj)
+#@author: Li Na, SCU, SKLB
 
-(sce <- prepSCE(sce,   
-                kid = 'cell.type',    # subpopulation assignments  
-                gid = 'diagnosis',       # group IDs (ctrl/stim)  
-                sid = 'sample',      # sample IDs (ctrl/stim.1234)  
-                drop = TRUE))        # drop all other colData columns  
+# ============================================================
+# 01_hdWGCNA_main_DEM.R
+# DEM: cell-type-specific hdWGCNA + DME + hub genes
+# Exclude Ependymal cell
+# ============================================================
 
-nk <- length(kids <- levels(sce$cluster_id))
-ns <- length(sids <- levels(sce$sample_id))  
-names(kids) <- kids; names(sids) <- sids  
+library(Seurat)
+library(tidyverse)
+library(patchwork)
+library(WGCNA)
+library(hdWGCNA)
+library(openxlsx)
+library(writexl)
 
-t(table(sce$cluster_id, sce$sample_id)) 
-sce <- runUMAP(sce, pca = 30)  
-# wrapper to prettify reduced dimension plots  
-.plot_dr <- function(sce, dr, col)  
-  plotReducedDim(sce, dimred = dr, colour_by = col) +  
-  guides(fill = guide_legend(override.aes = list(alpha = 1, size = 3))) +  
-  theme_minimal() + theme(aspect.ratio = 1)  
+set.seed(12345)
 
-# downsample to max. 100 cells per cluster
-cs_by_k <- split(colnames(sce), sce$cluster_id)  
-cs100 <- unlist(sapply(cs_by_k, function(u)   
-  sample(u, min(length(u), 100))))  
+# -------------------- 1. Load data --------------------
+load("./03_snRNA_qc/DEM/seurat_ad.Rdata")
+seurat_all <- seu.obj
+DefaultAssay(seurat_all) <- "RNA"
+celltypes <- setdiff(unique(seurat_all$cell.type), "Ependymal cell")
+outbase <- "./05_snRNA_hdWGCNA/AD"
+dir.create(outbase, recursive=TRUE, showWarnings=FALSE)
 
-# plot t-SNE & UMAP colored by cluster & group ID  
-pdf(file = '0.Dataoverview_downsample100.pdf')  
-for (dr in c( "UMAP"))  
-  for (col in c("cluster_id", "group_id"))  
-    p = .plot_dr(sce[, cs100], dr, col)  
-print(p)  
-dev.off() 
+# -------------------- 2. Metacells + soft-power plots --------------------
+prepare_hdWGCNA <- function(ct){
+  ct2 <- gsub("[ /]", "_", ct); outdir <- file.path(outbase,ct2); dir.create(outdir,recursive=TRUE,showWarnings=FALSE)
+  obj <- subset(seurat_all, subset=cell.type==ct)
+  obj <- SetupForWGCNA(obj, gene_select="fraction", fraction=0.01, wgcna_name=ct2)
+  obj <- MetacellsByGroups(obj, group.by=c("cell.type","sample"), ident.group="cell.type", k=25, max_shared=10, min_cells=50, assay="RNA", slot="counts")
+  obj <- NormalizeMetacells(obj)
+  obj <- SetDatExpr(obj, group_name=ct, group.by="cell.type", assay="RNA", slot="data")
+  obj <- TestSoftPowers(obj, networkType="signed")
+  ggsave(file.path(outdir,paste0(ct2,"_softpower.pdf")),wrap_plots(PlotSoftPowers(obj),ncol=2),width=10,height=8)
+  save(obj,file=file.path(outdir,paste0(ct2,"_softpower.Rdata")))
+}
 
-sce2 <- sce[, sce$cluster_id != "Ependymal cell"]
-#sce2$cluster_id <- droplevels(sce2$cluster_id)
-#@ct_tab <- table(sce2$sample_id, sce2$cluster_id)
-#bad_idx <- which(ct_tab < 10, arr.ind = TRUE)
-#bad_pairs <- data.frame(sample_id = rownames(ct_tab)[bad_idx[, 1]],cluster_id = colnames(ct_tab)[bad_idx[, 2]],stringsAsFactors = FALSE)
-#cell_pair <- paste(sce2$sample_id, sce2$cluster_id, sep = "___")
-#bad_pair_names <- paste(bad_pairs$sample_id, bad_pairs$cluster_id, sep = "___")
-#sce2 <- sce2[, !(cell_pair %in% bad_pair_names)]
-#sce2$cluster_id <- droplevels(sce2$cluster_id)
-#sce2$sample_id <- droplevels(sce2$sample_id)
-#t(table(sce2$cluster_id, sce2$sample_id))
+for(ct in celltypes){cat("Preparing:",ct,"\n"); prepare_hdWGCNA(ct); gc()}
 
-pb <- aggregateData(
-  sce2,
-  assay = "counts",
-  fun = "sum",
-  by = c("cluster_id", "sample_id")
+# -------------------- 3. Fill after inspecting *_softpower.pdf --------------------
+soft_powers <- c(
+  Astrocyte=5,
+  Endothelial_cell=5,
+  Excitatory_neuron=6,
+  Inhibitory_neuron=5,
+  Microglia=5,
+  Oligodendrocyte=4,
+  OPC=5
 )
-# one sheet per subpopulation  
-assayNames(pb)  
-t(head(assay(pb)))   
-(pb_mds <- pbMDS(pb))  
-ggsave(filename = '1.data_aggr_celltype_sample.png',print(pb_mds),w=7,h=7)  
-ggsave(filename = '1.data_aggr_celltype_sample.pdf',print(pb_mds),w=7,h=7) 
 
-## run DS analysis##
-library(UpSetR)
-ei <- metadata(sce2)$experiment_info  
-ei
-g_n = levels(ei$group_id)  
-mm <- model.matrix(~ 0 + ei$group_id)  
-dimnames(mm) <- list(ei$sample_id, levels(ei$group_id))  
-contrast <- makeContrasts(paste0(g_n[1],'-',g_n[2]), levels = mm)  
-# run DS analysis  
-res <- pbDS(pb, verbose = FALSE, design = mm, contrast = contrast,filter = 'none') 
-group_ALL <- bind_rows(res$table[[1]])  
-write.csv(file = paste0('2.allgene_nofilter.csv'),group_ALL)  
-candidate_file <- "D:/Projects_data&code/Stage1_bioinformatics_ADandDepression/STRING/candidate_genes_TeQ.txt"
-candidates <- readLines(candidate_file)
-tbl_fil <- group_ALL %>% 
-  dplyr::filter(gene %in% candidates)%>%  
-  dplyr::filter(p_adj.loc < 0.05, abs(logFC) > 1) %>%  
-  dplyr::arrange(cluster_id,desc(logFC)) %>% ungroup() 
-write.csv(file = paste0('2.GroupDEG_fil.csv'),tbl_fil)  
-###visualizing  
-de_gs_by_k <- split(tbl_fil$gene, tbl_fil$cluster_id)  
-p1 = upset(fromList(de_gs_by_k))  
-p1
-ggsave(filename = '3.data_aggr_celltype_sample.png',print(p1),w=7,h=7)  
-ggsave(filename = '3.data_aggr_celltype_sample.pdf',print(p1),w=7,h=7)   
+# -------------------- 4. Network + ME + kME + DME --------------------
+run_hdWGCNA <- function(ct,soft_power){
+  ct2 <- gsub("[ /]","_",ct)
+  outdir <- file.path(outbase,ct2)
+  load(file.path(outdir,paste0(ct2,"_softpower.Rdata")))
+  obj <- ConstructNetwork(obj,soft_power=soft_power,corType="pearson",networkType="signed",TOMType="signed",
+                          detectCutHeight=0.995,minModuleSize=50,mergeCutHeight=0.2,
+                          tom_outdir=file.path(outdir,"TOM"),tom_name=ct2,overwrite_tom=TRUE,
+                          saveIndividualTOMs=FALSE)
+  pdf(file.path(outdir,paste0(ct2,"_dendrogram.pdf")),10,6)
+  PlotDendrogram(obj,main=paste0(ct," hdWGCNA Dendrogram"))
+  dev.off()
+  obj <- ModuleEigengenes(obj,assay="RNA",pc_dim=1)
+  obj <- ModuleConnectivity(obj,group.by="cell.type",group_name=ct,assay="RNA",slot="data",harmonized=FALSE)
+  write.xlsx(GetModules(obj),file.path(outdir,paste0(ct2,"_gene_modules.xlsx")),rowNames=FALSE)
+  write.xlsx(GetHubGenes(obj,n_hubs=20),file.path(outdir,paste0(ct2,"_hub_genes_top20.xlsx")),rowNames=FALSE)
+  dme <- FindDMEs(obj,barcodes1=colnames(obj)[obj$diagnosis=="DEM"],
+                  barcodes2=colnames(obj)[obj$diagnosis=="Control"],
+                  features="MEs",harmonized=FALSE,test.use="wilcox",
+                  only.pos=FALSE,logfc.threshold=0,min.pct=0)
+  dme$Regulation <- ifelse(dme$p_val_adj<0.05 & dme$avg_log2FC>0,"Up",ifelse(dme$p_val_adj<0.05 & dme$avg_log2FC<0,"Down","NS"))
+  write_xlsx(dme,file.path(outdir,paste0(ct2,"_DME_DEM_vs_Control.xlsx")))
+  save(obj,file=file.path(outdir,paste0(ct2,"_network.Rdata")))
+}
 
+# Fill soft_powers first, then run:
+for(ct in celltypes){ct2 <- gsub("[ /]","_",ct); cat("Running:",ct," soft power =",soft_powers[ct2],"\n"); run_hdWGCNA(ct,soft_powers[ct2]); gc()}
+
+# -------------------- 5. Combine DME results --------------------
+dme_all <- bind_rows(lapply(celltypes,function(ct){
+  ct2 <- gsub("[ /]","_",ct); 
+  x <- readxl::read_excel(file.path(outbase,ct2,paste0(ct2,"_DME_DEM_vs_Control.xlsx"))); 
+  x$cell.type <- ct; x}))
+write_xlsx(dme_all,file.path(outbase,"hdWGCNA_all_celltypes_DME_DEM.xlsx"))
+write_xlsx(filter(dme_all,p_val_adj<0.05),file.path(outbase,"hdWGCNA_all_celltypes_DME_DEM_sig.xlsx"))
