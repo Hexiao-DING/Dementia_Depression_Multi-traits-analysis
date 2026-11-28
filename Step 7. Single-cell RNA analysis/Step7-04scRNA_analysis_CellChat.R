@@ -25,11 +25,6 @@ table(seurat_obj$diagnosis)
 table(seurat_obj$celltype_short, seurat_obj$diagnosis)
 Layers(seurat_obj[["RNA"]])
 DefaultAssay(seurat_obj) <- "RNA"
-seurat_obj <- NormalizeData(
-  seurat_obj,
-  normalization.method = "LogNormalize",
-  scale.factor = 10000
-)
 meta <- seurat_obj@meta.data
 meta <- meta[meta$celltype_short != "Epend", , drop = FALSE]
 meta$labels <- factor(meta$celltype_short)
