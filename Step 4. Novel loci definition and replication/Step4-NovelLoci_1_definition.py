@@ -1,15 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Created on Sun Nov  2 16:57:29 2025
-
-@author: user
-"""
-
-# -*- coding: utf-8 -*-
-"""
 Created on Tue Aug 19 19:43:55 2025
 
-@author: 86198
+@author: Li Na, SCU, SKLB
 """
 
 import pandas as pd
