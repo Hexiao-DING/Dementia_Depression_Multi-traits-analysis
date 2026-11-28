@@ -1,506 +1,417 @@
-<div align="center">
+# Shared genetic signals across multiple dementia and depression phenotypes with concordant neuronal expression changes
 
-# 🧬 Dementia–Depression Multi-Trait Analysis Pipeline
+**Na Li (Sichuan University) · Hexiao Ding (PolyU) · Jung Sun Yoo (PolyU)**
 
-**An end-to-end genomic workflow for dissecting the shared genetic architecture of dementia and depression**
+[MI² Lab (Molecular Imaging & Intelligence Laboratory)](https://mi2-lab.com/)  
+Department of Health Technology and Informatics, The Hong Kong Polytechnic University
 
-<p>
-  <a href="https://opensource.org/licenses/MIT"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <a href="https://www.r-project.org/"><img alt="R" src="https://img.shields.io/badge/R-%E2%89%A5%204.2-276DC3?logo=r&logoColor=white"></a>
-  <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-%E2%89%A5%203.8-3776AB?logo=python&logoColor=white"></a>
-  <img alt="Platform" src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-lightgrey">
-  <img alt="Pipeline" src="https://img.shields.io/badge/Pipeline-7%20stages-success">
-</p>
 
-<p>
-  <b>MTAG</b> · <b>FUMA</b> · <b>HyPrColoc</b> · <b>SMR</b> · <b>single-nucleus RNA-seq</b>
-</p>
+This repository contains the code for multi-trait genetic and single-nucleus transcriptomic analyses of dementia and depression. The workflow covers GWAS harmonisation, MTAG, functional annotation, colocalisation, differential expression, co-expression networks, cell communication and virtual gene perturbation.
 
-[Overview](#-overview) ·
-[Pipeline](#-pipeline-at-a-glance) ·
-[Data](#-gwas-data-sources) ·
-[Install](#-installation) ·
-[Run](#-running-the-pipeline) ·
-[Cite](#-citation)
-
-</div>
+[Repository](#repository) · [Data](#data) · [Requirements](#requirements) · [Installation](#installation) · [Analysis guide](#analysis-guide) · [Authors and contact](#authors-and-contact) · [Availability](#availability)
 
 ---
 
-## 📋 Table of Contents
+<a id="repository"></a>
+## Repository organisation
 
-- [Overview](#-overview)
-- [Data and code availability](#-data-and-code-availability)
-- [Scientific rationale](#-scientific-rationale)
-- [Pipeline at a glance](#-pipeline-at-a-glance)
-- [Repository structure](#-repository-structure)
-- [GWAS data sources](#-gwas-data-sources)
-- [Single-cell data sources](#-single-cell-data-sources)
-- [Installation](#-installation)
-- [Running the pipeline](#-running-the-pipeline)
-- [Outputs](#-outputs)
-- [Reproducibility notes](#-reproducibility-notes)
-- [Troubleshooting](#-troubleshooting)
-- [Citation](#-citation)
-- [License](#-license)
-- [Authors and acknowledgements](#-authors-and-acknowledgements)
+Scripts are grouped by analysis stage. R is used for GWAS preparation, colocalisation and transcriptomic analyses; Python is used for FUMA post-processing and catalogue searches. Command files describe the MTAG and SMR workflows.
 
----
+| Stage | Directory | Role |
+| :--- | :--- | :--- |
+| [**01**](#stage-1) | [GWAS quality control](Step%201.%20Quality%20control_GWAS/) | Prepare harmonised summary statistics and MTAG inputs |
+| [**02**](#stage-2) | [Multi-trait analysis](Step%202.%20MTAG_Linux%20command/) | Generate trait-specific MTAG estimates for configured phenotype pairs |
+| [**03**](#stage-3) | [Functional annotation](Step%203.%20Functional%20mapping%20and%20annotation%20%28FUMA%29/) | Process FUMA outputs and compare SNP associations across traits |
+| [**04**](#stage-4) | [Catalogue review and SMR](Step%204.%20Novel%20loci%20definition%20and%20replication/) | Review previous associations and perform expression-based follow-up |
+| [**05**](#stage-5) | [Trait–trait colocalisation](Step%205.%20Trait-trait%20colocalisation%20analysis/) | Evaluate regional sharing between MTAG association profiles |
+| [**06**](#stage-6) | [GWAS–eQTL colocalisation](Step%206.%20trait-eQTL%20colocalisation%20analysis/) | Test trait-specific signals against GTEx v7 gene–tissue associations |
+| [**07**](#stage-7) | [Single-nucleus analysis](Step%207.%20Single-cell%20RNA%20analysis/) | Analyse expression, co-expression, inferred communication and virtual perturbation |
 
-## 🎯 Overview
+Stages 1–3 prepare the genetic data for catalogue review, SMR and trait–trait colocalisation. Stage 6 connects selected genetic regions to eQTL profiles. Stage 7 analyses independent brain transcriptomic cohorts to examine gene expression and cellular networks.
 
-This repository contains the full computational pipeline behind a multi-trait genetic study of dementia and depression comorbidity. It moves from raw public European-ancestry GWAS summary statistics to harmonised inputs, joint multi-trait association (MTAG), functional annotation (FUMA), novel-locus definition, statistical colocalisation (HyPrColoc) against brain expression panels, and single-nucleus transcriptomic validation centred on the candidate gene **NEGR1**.
+### Supplementary materials
 
-The code is organised as **seven sequential stages**, each in its own numbered folder. Stages are modular, so a stage can be run on its own provided its inputs are present. R drives quality control, colocalisation, and single-cell work; Python drives FUMA post-processing and novel-locus definition; MTAG runs from the command line under a Python 2.7 environment on Linux.
+The [Supplementary](Supplementary/) directory contains seven PDF appendices with supporting material for the analyses. These materials are shared to support transparency and independent scrutiny by the research community and the wider public. Comments, questions and critical review are welcome through [GitHub Issues](https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis/issues).
 
-```text
-56.8% R   ·   43.2% Python   ·   ~4,000 lines across 23 scripts (13 R, 10 Python)
-```
+<a id="data"></a>
+## Data sources
 
----
+The study includes **six dementia-related GWAS phenotypes, three depression-related GWAS phenotypes and cognitive performance**.
 
-## 📦 Data and code availability
+### GWAS summary statistics
 
-All data and code needed to reproduce the analyses are openly available. No controlled-access application is required to obtain the summary statistics or single-cell data used here.
+The `Code` column gives the identifiers used in the existing scripts and filenames. Phenotype names describe the corresponding source datasets.
 
-- **Code.** Every analysis script is in this repository, organised into the seven pipeline stages described below. The public tools required are listed under [Installation](#-installation).
-- **GWAS summary statistics.** All ten input GWAS are public and European-ancestry. Dementia and depression statistics come from the GWAS Catalog and from FinnGen release R12. Accessions, genome builds, ancestry, and source studies with DOIs are listed under [GWAS data sources](#-gwas-data-sources).
-- **Single-nucleus RNA-seq.** The three single-cell datasets are public in the Gene Expression Omnibus under accessions GSE303823, GSE213982, and GSE144136, detailed under [Single-cell data sources](#-single-cell-data-sources).
-- **Brain eQTL panels.** Colocalisation uses the public GTEx v7 and MetaBrain cortex eQTL panels.
-- **Reference resources.** dbSNP 144, the 1000 Genomes reference, and UCSC liftover chains are listed under [Reference resources](#reference-resources).
+| Code | Phenotype | Source | Total N; cases / controls | Study |
+| :--- | :--- | :--- | :--- | :--- |
+| `DD` | Maternal history of depression (MHD) | [GCST90476922](https://www.ebi.ac.uk/gwas/studies/GCST90476922) | 315,668; 31,025 / 284,643 | [Verma et al., 2024](https://doi.org/10.1126/science.adj1182) |
+| `MDD` | Self-reported depression (SRD) | [GCST90468123](https://www.ebi.ac.uk/gwas/studies/GCST90468123) | 394,626; not separately reported | [Loya et al., 2025](https://doi.org/10.1038/s41588-024-02044-7) |
+| `MADD` | Mixed anxiety and depressive disorder, ICD-10 F41.2 | [GCST90225526](https://www.ebi.ac.uk/gwas/studies/GCST90225526) | 502,480; 3,769 / 498,711 | [Brasher et al., 2023](https://doi.org/10.1111/gbb.12851) |
+| `DEM` | Dementia | [FinnGen F5_DEMENTIA](https://r12.risteys.finngen.fi/endpoints/F5_DEMENTIA) | 494,845; 24,864 / 469,981 | [Kurki et al., 2023](https://doi.org/10.1038/s41586-022-05473-8) |
+| `AD` | Alzheimer's disease or family history of Alzheimer's disease | [GCST90012877](https://www.ebi.ac.uk/gwas/studies/GCST90012877) | 472,868; composite sample | [Schwartzentruber et al., 2021](https://doi.org/10.1038/s41588-020-00776-w) |
+| `VD` | Vascular dementia | [FinnGen F5_VASCDEM](https://r12.risteys.finngen.fi/endpoints/F5_VASCDEM) | 479,108; 3,624 / 475,484 | [Kurki et al., 2023](https://doi.org/10.1038/s41586-022-05473-8) |
+| `LBD` | Lewy body dementia, discovery WGS | [GCST90001390](https://www.ebi.ac.uk/gwas/studies/GCST90001390) | 6,618; 2,591 / 4,027 | [Chia et al., 2021](https://doi.org/10.1038/s41588-021-00785-3) |
+| `FD` | Frontotemporal lobar degeneration with TDP-43 pathology (FTLD-TDP) | [GCST90558311](https://www.ebi.ac.uk/gwas/studies/GCST90558311) | 4,138; 985 / 3,153 | [Pottier et al., 2025](https://doi.org/10.1038/s41467-025-59216-0) |
+| `UD` | Unspecified dementia | [FinnGen F5_DEMNAS](https://r12.risteys.finngen.fi/endpoints/F5_DEMNAS) | 475,369; 5,388 / 469,981 | [Kurki et al., 2023](https://doi.org/10.1038/s41586-022-05473-8) |
+| `CP` | Cognitive performance | [GCST006572](https://www.ebi.ac.uk/gwas/studies/GCST006572) | 257,841; quantitative phenotype | [Lee et al., 2018](https://doi.org/10.1038/s41588-018-0147-3) |
 
----
+All GWAS datasets are of European ancestry. The FinnGen endpoints represent Finnish participants; the SRD and MADD datasets are from UK Biobank. The FinnGen filenames in Stage 1 identify release R12.
 
-## 🔬 Scientific rationale
+**Identifier convention.** The GWAS filename code `MDD` refers to **self-reported depression**. In Stage 7, `MDD` denotes the **major depressive disorder transcriptomic cohort**. Some FUMA filenames additionally use `MD` for MADD and `D` for DEM.
 
-Dementia and depression co-occur far more often than chance, and the direction of that relationship is hard to separate from confounding and reverse causation in observational data. Genetic data offer a complementary angle. If the two phenotypes share causal variants, that shared signal points toward common biological mechanisms rather than purely epidemiological association.
+**Sample definitions.** The AD dataset combines clinical case–control and family-history samples. Vascular and unspecified dementia are included within the broader FinnGen dementia endpoint. The FTLD-TDP count follows the publication and catalogue; deposited summary-statistic metadata reports a total of 4,128.
 
-This pipeline addresses three questions in sequence.
+### Single-nucleus RNA sequencing
 
-1. **Where do dementia and depression share association signal?** MTAG borrows power across genetically correlated traits to sharpen joint effect estimates and surface loci that single-trait GWAS underpowers.
-2. **Which of those loci are shared rather than merely neighbouring?** HyPrColoc tests whether two traits, or a trait and a brain eQTL, are driven by the same causal variant within a region, distinguishing true colocalisation from linkage-driven coincidence.
-3. **Is the candidate mechanism visible at single-cell resolution?** Single-nucleus RNA-seq of human brain tissue tests whether prioritised genes, in particular NEGR1, show cell-type-specific differential expression, co-expression structure, altered cell communication, and sensitivity to in-silico knockout.
+| Accession | Cohort and tissue | Cases / controls | Study |
+| :--- | :--- | :--- | :--- |
+| [GSE213982](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE213982) | Female MDD cohort; dorsolateral prefrontal cortex, BA9 | 20 / 18 | [Maitra et al., 2023](https://pubmed.ncbi.nlm.nih.gov/37217515/) |
+| [GSE144136](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144136) | Male MDD cohort; dorsolateral prefrontal cortex, BA9 | 17 / 16 | [Nagy et al., 2020](https://pubmed.ncbi.nlm.nih.gov/32341540/); [Lutz et al., 2021](https://pubmed.ncbi.nlm.nih.gov/33602921/) |
+| [GSE303823](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE303823) | Dementia cohort; prefrontal cortex | 16 / 4 | [Chia et al., 2025](https://pubmed.ncbi.nlm.nih.gov/40826098/) |
 
----
+The combined MDD cohort comprises **37 cases and 34 controls** after the documented male-sample exclusions, `M25` and `M24_2`. The dementia cohort comprises six donors with dementia with Lewy bodies, six with Parkinson's disease dementia and four with Alzheimer's disease, compared with four cognitively unimpaired controls. The AD subgroup uses the four AD donors and the same four controls.
 
-## 🗺 Pipeline at a glance
+The dementia input is the annotated object `GSE303823_rna_annotated.rds`. Depression counts are read from the combined matrix distributed under GSE213982, with sample metadata obtained from both depression GEO series.
 
-The workflow runs as a single linear pipeline. European-ancestry GWAS summary statistics for ten traits pass through quality control, joint multi-trait association, functional annotation, novel-locus definition, and two colocalisation stages. Genes prioritised by these stages are then examined in single-nucleus brain transcriptomes, and the pipeline converges on shared, mechanistically supported genes including NEGR1.
+<details>
+<summary>Processed dataset sizes</summary>
 
-<div align="center">
-  <img src="pipeline.svg" alt="Pipeline overview. European-ancestry GWAS summary statistics for 7 dementia and 3 depression traits pass through Step 1 quality control and harmonisation, Step 2 MTAG, Step 3 FUMA annotation, Step 4 novel-locus definition, Step 5 trait-trait colocalisation, and Step 6 GWAS-eQTL colocalisation, followed by Step 7 single-cell validation on snRNA-seq data (GSE303823, GSE213982, GSE144136), converging on shared genes including NEGR1." width="430">
-</div>
+The following nucleus counts are reported after preprocessing. They include ependymal or mixed annotations before their exclusion from the relevant downstream analyses.
 
-| Stage | Folder | Language | Core tools |
-| ----- | ------ | -------- | ---------- |
-| 1 | `Step 1. Quality control_GWAS` | R | MungeSumstats, rtracklayer, data.table |
-| 2 | `Step 2. MTAG_Linux command` | Shell / Python 2.7 | MTAG |
-| 3 | `Step 3. Functional mapping and annotation (FUMA)` | Python | pandas, FUMA outputs |
-| 4 | `Step 4. Novel loci definition and replication` | Python / Shell | pandas, SMR |
-| 5 | `Step 5. Trait-trait colocalisation analysis` | R / Python | coloc |
-| 6 | `Step 6. trait-eQTL colocalisation analysis` | R / Python | coloc, GTEx v7 |
-| 7 | `Step 7. Single-cell RNA analysis` | R | Seurat, MAST, hdWGCNA, muscat, CellChat, scTenifoldKnk |
+| Analysis object | Case nuclei | Control nuclei | Total nuclei |
+| :--- | ---: | ---: | ---: |
+| Dementia, all included subtypes | 65,143 | 22,127 | 87,270 |
+| AD subgroup | 33,466 | 22,127 | 55,593 |
+| Major depressive disorder | 93,273 | 66,766 | 160,039 |
 
----
+The AD subgroup and the broader dementia comparison share the same controls.
 
-## 📁 Repository structure
+</details>
 
-```text
-Dementia_Depression_Multi-traits-analysis/
-│
-├── Step 1. Quality control_GWAS/
-│   ├── Step1-QC_GWAS_DEMtraits.R          # Alzheimer's, cognition, FTD, Lewy body dementia
-│   ├── Step1-QC_GWAS_DDtraits.R           # depressive disorders, MADD, MDD
-│   └── Step1-QC_GWAS_Finngen.R            # FinnGen R12 dementia endpoints
-│
-├── Step 2. MTAG_Linux command/
-│   └── Step2-MTAG_linux.txt               # py2.7 environment setup and MTAG invocation
-│
-├── Step 3. Functional mapping and annotation (FUMA)/
-│   ├── Step3-FUMA_1_Table_creating.py     # parse raw FUMA outputs into per-locus tables
-│   ├── Step3-FUMA_2_Merging_by_trait.py   # merge annotations across trait pairs
-│   ├── Step3-FUMA_3_Robust_filter.py      # concordance and robustness checks
-│   ├── Step3-FUMA_4_Delete_failed.py      # drop non-robust entries
-│   ├── Step3-FUMA_5_Unique_IndSNPs.py     # deduplicate independent lead SNPs
-│   ├── Step3-FUMA_6.1_ExamSNPs_dementia.py
-│   └── Step3-FUMA_6.2_ExamSNPs_depression.py
-│
-├── Step 4. Novel loci definition and replication/
-│   ├── Step4-NovelLoci_definition.py    # flag loci absent from known catalogues
-│   └── Step4-NovelLoci_replication_SMR.txt
-│
-├── Step 5. Trait-trait colocalisation analysis/
-│   ├── Step5-Coloc_Trait-Trait.R      # HyPrColoc across trait pairs at sentinels
-│   └── Step5_Coloc_Trait-Trait_sensitivity.py # consolidate per-pair results
-│
-├── Step 6. trait-eQTL colocalisation analysis/
-│   ├── Step6-Coloc_GWAS-eQTL.R        # HyPrColoc versus GTEx v7 brain eQTL
-│   ├── Step6-Coloc_GWAS-eQTL_sensitivity.R # HyPrColoc versus MetaBrain eQTL
-│
-├── Step 7. Single-cell RNA analysis/
-│   ├── Step7-scRNA_analysis_Rset.R        # environment and library setup
-│   ├── Step7-01scRNA_analysis_qc.R        # Seurat ingestion, QC, diagnosis labelling
-│   ├── Step7-02scRNA_analysis_DGE.R       # differential genes expression analysis (MAST&pseudobulk)
-│   ├── Step7-03scRNA_analysis_hdWGCNA.R   # cell-type co-expression networks
-│   ├── Step7-04scRNA_analysis_CellChat.R  # cell–cell communication
-│   └── Step7-05scRNA_analysis_scTenifoldKnk.R  # in-silico gene knockout
-│
-├── LICENSE                                 # MIT
-└── README.md
-```
+### Reference data
 
----
+| Resource | Use |
+| :--- | :--- |
+| dbSNP 144 and human genome reference packages | Summary-statistic formatting and variant annotation |
+| UCSC `hg38ToHg19.over.chain` | Conversion of specified GRCh38 GWAS inputs to GRCh37 |
+| FUMA job outputs | SNP, locus, gene and GWAS Catalog annotation |
+| GTEx v7 all-associations resource | GWAS–eQTL colocalisation across 48 tissues |
+| Brain eQTL files and 1000 Genomes EUR PLINK reference | SMR follow-up |
+| `CellChatDB.human` | Ligand–receptor reference for communication inference |
 
-## 🧾 GWAS data sources
+Downstream GWAS and GTEx v7 variant matching uses **GRCh37**. Preserve the downloaded reference versions and FUMA job settings with the analysis outputs.
 
-All summary statistics are publicly available. Download each file and place it under a local `Downloaded_original_data/` directory before running Step 1. Respect the data-use terms of each provider. If your file names differ from those below, update them consistently across every stage that reads them.
+<details>
+<summary>Input filenames and required fields</summary>
 
-> **Note.** Builds are mixed across sources. Step 1 harmonises every study to GRCh37 (hg19), lifting GRCh38 coordinates down with `rtracklayer` where required.
+**Processed source files used by the scripts**
 
-### Dementia-related traits (7)
+- Dementia object: `GSE303823_rna_annotated.rds`.
+- Combined depression counts: `GSE213982_combined_counts_matrix.mtx.gz`.
+- Cell/barcode identifiers: `GSE213982_combined_counts_matrix_cells_columns.csv.gz`.
+- Gene identifiers: `GSE213982_combined_counts_matrix_genes_rows.csv.gz`.
+- GTEx archive: `GTEx_Analysis_v7_eQTL_all_associations.tar.gz`, containing the 48 tissue `*.allpairs.txt.gz` files.
 
-| Trait | Accession | Build | Ancestry | Study |
-| ----- | --------- | ----- | -------- | ----- |
-| Alzheimer's disease | [`GCST90012877`](https://www.ebi.ac.uk/gwas/studies/GCST90012877) | GRCh37 | European | Schwartzentruber et al. (2021) *Nat. Genet.* 53, 392–402. [doi:10.1038/s41588-020-00776-w](https://doi.org/10.1038/s41588-020-00776-w) |
-| Cognitive performance | [`GCST006572`](https://www.ebi.ac.uk/gwas/studies/GCST006572) | GRCh37 | European | Lee et al. (2018) *Nat. Genet.* 50, 1112–1121. [doi:10.1038/s41588-018-0147-3](https://doi.org/10.1038/s41588-018-0147-3) |
-| Frontotemporal dementia | [`GCST90558311`](https://www.ebi.ac.uk/gwas/studies/GCST90558311) | GRCh37 | European | Pottier et al. (2025) *Nat. Commun.* 16, 3914. [doi:10.1038/s41467-025-59216-0](https://doi.org/10.1038/s41467-025-59216-0) |
-| Lewy body dementia | [`GCST90001390`](https://www.ebi.ac.uk/gwas/studies/GCST90001390) | GRCh38 | European | Chia et al. (2021) *Nat. Genet.* 53, 294–303. [doi:10.1038/s41588-021-00785-3](https://doi.org/10.1038/s41588-021-00785-3) |
-| Overall dementia | [`F5_DEMENTIA`](https://r12.risteys.finngen.fi/endpoints/F5_DEMENTIA) (FinnGen R12) | GRCh38 | European (Finnish) | Kurki et al. (2023) *Nature* 613, 508–518. [doi:10.1038/s41586-022-05473-8](https://doi.org/10.1038/s41586-022-05473-8) |
-| Vascular dementia | [`F5_VASCDEM`](https://r12.risteys.finngen.fi/endpoints/F5_VASCDEM) (FinnGen R12) | GRCh38 | European (Finnish) | Kurki et al. (2023) *Nature* 613, 508–518. [doi:10.1038/s41586-022-05473-8](https://doi.org/10.1038/s41586-022-05473-8) |
-| Undefined dementia | [`F5_DEMNAS`](https://r12.risteys.finngen.fi/endpoints/F5_DEMNAS) (FinnGen R12) | GRCh38 | European (Finnish) | Kurki et al. (2023) *Nature* 613, 508–518. [doi:10.1038/s41586-022-05473-8](https://doi.org/10.1038/s41586-022-05473-8) |
+**Fields used at module boundaries**
 
-### Depression-spectrum traits (3)
+| Input | Required fields |
+| :--- | :--- |
+| Prepared MTAG input | `SNP`, `CHR`, `BP`, `A2`, `A1`, `pval`, `N`, `FRQ`, `Z` |
+| Full harmonised GWAS | `SNP`, `CHR`, `BP`, `A2`, `A1`, `beta`, `se`, `pval`, `N`, `FRQ`, `MAF` |
+| MTAG output for colocalisation | `SNP`, `CHR`, `BP`, `mtag_beta`, `mtag_se`; Stage 6 also uses `A1`, `A2` |
+| FUMA sentinel table | `SNP` and the `Top` signal label, read as `Signal.type` in R |
+| GTEx allpairs | `gene_id`, `variant_id`, `slope`, `slope_se` |
+| Seurat metadata | `sample`, `diagnosis`, `sex`, `cell.type`; dementia preprocessing also reads `group` |
 
-| Trait | Accession | Build | Ancestry | Study |
-| ----- | --------- | ----- | -------- | ----- |
-| Depressive disorders | [`GCST90476922`](https://www.ebi.ac.uk/gwas/studies/GCST90476922) | GRCh38 | European | Verma et al. (2024) *Science* 385, eadj1182. [doi:10.1126/science.adj1182](https://doi.org/10.1126/science.adj1182) |
-| Major depressive disorder | [`GCST90468123`](https://www.ebi.ac.uk/gwas/studies/GCST90468123) | GRCh37 | European | Loya et al. (2025) *Nat. Genet.* 57, 461–468. [doi:10.1038/s41588-024-02044-7](https://doi.org/10.1038/s41588-024-02044-7) |
-| Mixed anxiety and depressive disorder | [`GCST90225526`](https://www.ebi.ac.uk/gwas/studies/GCST90225526) | GRCh37 | European | Brasher et al. (2023) *Genes Brain Behav.* 22, e12851. [doi:10.1111/gbb.12851](https://doi.org/10.1111/gbb.12851) |
+</details>
 
-> **Ancestry and reference-panel coherence.** All ten input GWAS are European-ancestry. FinnGen contributes the Finnish founder population, a European genetic isolate whose population bottleneck gives it a linkage-disequilibrium profile that differs from outbred European samples. Holding ancestry constant matches both the downstream references and the assumptions of the methods used here. MTAG and HyPrColoc assume ancestry-comparable linkage disequilibrium across inputs, the linkage-disequilibrium reference for FUMA and SMR is 1000 Genomes EUR, and the brain expression panels are predominantly European (GTEx v7) and European by construction (MetaBrain Cortex-EUR). Harmonising every study to GRCh37 (hg19) also aligns coordinates with GTEx v7 and the 1000 Genomes hs37d5 reference, both on hg19.
+<a id="requirements"></a>
+## Software requirements
 
-### Reference resources
+| Component | Requirements |
+| :--- | :--- |
+| R analyses | R and the packages listed below; Stage 7 uses Seurat v5 layer functions |
+| Python post-processing | Python 3, `pandas`, `numpy` |
+| MTAG | Separate Python 2.7 environment; `numpy`, `scipy`, `pandas`, `argparse`, `bitarray`, `joblib` |
+| Command-line workflows | Linux/WSL for the MTAG instructions; SMR executable appropriate to the selected environment |
+| Annotation | Access to the FUMA web service |
+| Supplementary files | Git LFS for the PDF appendices |
 
-| Resource | Used for | Notes |
-| -------- | -------- | ----- |
-| dbSNP 144 (GRCh37 and GRCh38) | rsID and allele harmonisation | `SNPlocs.Hsapiens.dbSNP144.*` |
-| 1000 Genomes hs37d5 | reference alleles | `BSgenome.Hsapiens.1000genomes.hs37d5` |
-| UCSC liftover chains | build conversion | for example `hg38ToHg19.over.chain` |
-| GTEx v7 brain eQTL | GWAS–eQTL colocalisation | Step 6 |
-| MetaBrain brain eQTL | GWAS–eQTL colocalisation | Step 6 |
-| 1000 Genomes EUR (PLINK) | LD reference for downstream tools | FUMA, SMR |
+The scripts use local Windows paths and Linux/WSL command examples. Adjust the file paths and CellChat parallel plan for your operating system.
 
----
+<details>
+<summary>R dependencies by analysis</summary>
 
-## 🧫 Single-cell data sources
+| Analysis | Main packages |
+| :--- | :--- |
+| GWAS QC | `data.table`, `dplyr`, `httr`, `MungeSumstats`, `rtracklayer`, `GenomicRanges`, `IRanges` |
+| Genome references | `SNPlocs.Hsapiens.dbSNP144.GRCh37`, `SNPlocs.Hsapiens.dbSNP144.GRCh38`, `BSgenome.Hsapiens.1000genomes.hs37d5`, `BSgenome.Hsapiens.NCBI.GRCh38` |
+| Colocalisation | `coloc`, `DBI`, `duckdb` |
+| Single-nucleus processing | `Seurat`, `Matrix`, `GEOquery`, `harmony`, `SingleCellExperiment`, `scater` |
+| Differential expression | `MAST`, `muscat`, `edgeR`, `limma` |
+| Network analysis | `hdWGCNA`, `WGCNA`, `CellChat`, `scTenifoldKnk`, `igraph`, `future` |
+| Tables and visualisation | `tidyverse`, `openxlsx`, `writexl`, `readxl`, `ggrepel`, `patchwork`, `cowplot`, `ComplexHeatmap`, `viridis`, `qs` |
 
-Step 7 uses publicly available human-brain single-nucleus RNA-seq.
+The Stage 7 setup script additionally loads plotting and analysis helpers. Review its `library()` calls when preparing the environment. Use CRAN for CRAN packages, Bioconductor for Bioconductor packages, and the relevant project's installation instructions for development packages.
 
-| Dataset | Phenotype | Groups | Role |
-| ------- | --------- | ------ | ---- |
-| [GSE303823](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE303823) | Dementia | Control, ADD, DLB, PDD | annotated reference object, dementia versus control contrasts |
-| [GSE213982](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE213982) | Major depressive disorder | case, control | count matrix with per-barcode cell-type labels |
-| [GSE144136](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144136) | Major depressive disorder | case, control | sample-level metadata via GEOquery |
+</details>
 
----
+**Computing resources.** GTEx v7 allpairs processing requires space for the archive, extracted tissue files and temporary database. Single-nucleus network analyses require memory appropriate to the selected matrix; the virtual-perturbation script converts its selected counts to a dense matrix.
 
-## 💻 Installation
+<a id="installation"></a>
+## Installation and configuration
 
-### Prerequisites
+### 1. Download the code
 
-- **R** ≥ 4.2
-- **Python** ≥ 3.8 for FUMA and novel-locus scripts
-- **Python 2.7** for MTAG only, isolated in its own Conda environment
-- **Linux** for MTAG. The remaining stages run on Linux or Windows
-- **Conda** recommended for environment management
-
-### 1. Clone
+Clone the repository in Bash. The supplementary PDFs can be downloaded separately with Git LFS.
 
 ```bash
-git clone https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis.git
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis.git
 cd Dementia_Depression_Multi-traits-analysis
 ```
 
-### 2. R dependencies
+To retrieve the PDFs later:
 
-<details>
-<summary><b>GWAS QC and colocalisation packages</b></summary>
+```bash
+git lfs install
+git lfs pull --include="Supplementary/*.pdf"
+```
+
+### 2. Prepare the analysis environments
+
+For the Python post-processing scripts:
+
+```bash
+conda create -n dementia_depression_py python=3.10 pandas numpy -y
+conda activate dementia_depression_py
+```
+
+For the core R modules covering GWAS preparation and colocalisation:
 
 ```r
-# CRAN
 install.packages(c(
-  "data.table", "dplyr", "tidyr", "stringr", "readr",
-  "httr", "devtools", "RcppEigen", "DBI", "duckdb",
-  "openxlsx", "writexl"
+  "BiocManager", "data.table", "dplyr", "httr", "coloc", "DBI", "duckdb"
 ))
 
-# Bioconductor
-if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
 BiocManager::install(c(
-  "MungeSumstats", "rtracklayer", "biomaRt",
+  "MungeSumstats", "rtracklayer", "GenomicRanges", "IRanges",
   "SNPlocs.Hsapiens.dbSNP144.GRCh37",
   "SNPlocs.Hsapiens.dbSNP144.GRCh38",
-  "BSgenome.Hsapiens.1000genomes.hs37d5"
+  "BSgenome.Hsapiens.1000genomes.hs37d5",
+  "BSgenome.Hsapiens.NCBI.GRCh38"
 ))
-
-# Colocalisation
-install.packages("hyprcoloc", repos = "https://cloud.r-project.org")
 ```
-</details>
 
-<details>
-<summary><b>Single-cell packages (Step 7)</b></summary>
+For Stage 7, add the single-nucleus packages listed above. Use the maintained installation instructions for [hdWGCNA](https://smorabit.github.io/hdWGCNA/), [CellChat](https://github.com/jinworks/CellChat) and [scTenifoldKnk](https://github.com/cailab-tamu/scTenifoldKnk), together with the libraries loaded in `Step7-scRNA_analysis_Rset.R`.
 
-```r
-# CRAN and core single-cell
-install.packages(c(
-  "Seurat", "tidyverse", "Matrix", "qs", "igraph", "ggrepel",
-  "patchwork", "cowplot", "plyr", "purrr", "viridis", "randomcoloR",
-  "clustree", "UpSetR", "WGCNA"
-))
+Follow the [MTAG installation instructions](https://github.com/JonJala/mtag) and `Step2-MTAG_linux.txt` for its separate Python 2.7 environment.
 
-# Bioconductor
-BiocManager::install(c(
-  "SingleCellExperiment", "scater", "MAST", "muscat", "limma",
-  "GEOquery", "SingleR", "GSVA", "GSEABase", "BiocParallel", "NMF"
-))
+### 3. Configure inputs and analysis selections
 
-# GitHub-hosted tools
-devtools::install_github(c(
-  "smorabit/hdWGCNA",
-  "sqjin/CellChat",
-  "cailab-tamu/scTenifoldKnk",
-  "immunogenomics/harmony"
-))
-# Additional helpers used in the scripts: scCustomize, SCpubr, UCell, irGSEA, monocle, CCA
-```
-</details>
+Before executing a module, set its local paths and create the required output directories. Coordinate the following settings across modules:
 
-### 3. Python dependencies
+- **GWAS inputs.** Set source column mappings, genome builds and sample-size fields.
+- **Trait pairs.** Align MTAG input order, FUMA job mappings, Stage 5 `analysis_list` and Stage 6 `selected_pairs`.
+- **Transcriptomic inputs.** Set the object name, cohort, diagnosis labels, donor identifiers, sex coding and output directory.
+- **Follow-up analyses.** Set eQTL and reference paths, network parameters and `target_gene` for virtual perturbation.
+
+<a id="analysis-guide"></a>
+## Analysis guide
+
+<a id="stage-1"></a>
+### 01. Prepare GWAS summary statistics
+
+Run the relevant blocks in `Step1-QC_GWAS_DEMtraits.R`, `Step1-QC_GWAS_DDtraits.R` and `Step1-QC_GWAS_Finngen.R` after adapting their source-field mappings.
+
+The scripts standardise variant identifiers and association fields, derive effects or uncertainty where needed, calculate frequency/Z-statistic fields, and call `MungeSumstats::format_sumstats()`. Specified GRCh38 sources are converted to GRCh37 with `rtracklayer::liftOver()`.
+
+**Inputs:** accession-specific GWAS files and genome references.  
+**Outputs:** summary-statistic files formatted for MTAG and LDSC, together with full harmonised GWAS tables for downstream analyses.
+
+<a id="stage-2"></a>
+### 02. Run MTAG for the selected phenotype pairs
+
+`Step2-MTAG_linux.txt` documents the environment and command sequence. MTAG produces one association table per trait in each joint analysis. Maintain the trait order when passing these tables to later stages.
+
+Activate the separate Python 2.7 environment and run the following command from the directory containing the external MTAG installation's `mtag.py`. This template uses prepared inputs and the historical `MDD` identifier for the SRD GWAS:
 
 ```bash
-# FUMA and novel-locus scripts (Python 3)
-conda create -n gwas_py python=3.10 -y
-conda activate gwas_py
-pip install pandas numpy
-```
-
-### 4. MTAG (Linux, Python 2.7)
-
-Follow `Step 2. MTAG_Linux command/Step2-MTAG_linux.txt`. In summary:
-
-```bash
-conda create -n py27 python=2.7 -y
-conda activate py27
-conda install -y numpy scipy pandas argparse bitarray joblib
-conda install -y libgfortran==1
-
-wget https://github.com/JonJala/mtag/archive/refs/heads/master.zip
-unzip master.zip && cd mtag-master
-```
-
-### 5. External tools
-
-| Tool | Type | Reference |
-| ---- | ---- | --------- |
-| MTAG | command line | [JonJala/mtag](https://github.com/JonJala/mtag) |
-| FUMA | web service | [fuma.ctglab.nl](https://fuma.ctglab.nl/) |
-| SMR | command line, optional (v1.3.1) | [yanglab SMR](https://yanglab.westlake.edu.cn/software/smr/) |
-| PLINK | command line | 1000 Genomes EUR reference |
-
----
-
-## ▶️ Running the pipeline
-
-> **Important.** Scripts use absolute paths from the original project layout, rooted at `D:/Projects_data&code/Stage1_bioinformatics_ADandDepression`. Python scripts set their paths inside a `__main__` block or a function call at the bottom of the file rather than reading command-line flags. Before running any stage, open the script and edit the input and output paths to match your machine. Create parent directories first, since most scripts do not create them automatically.
-
-### Step 1 · QC and harmonisation
-
-```r
-# In R, edit setwd() and the Downloaded_original_data paths, then run the trait group you need
-source("Step 1. Quality control_GWAS/Step1-QC_GWAS_DEMtraits.R")   # Alzheimer's, cognition, FTD, LBD
-source("Step 1. Quality control_GWAS/Step1-QC_GWAS_DDtraits.R")    # depressive disorders, MADD, MDD
-source("Step 1. Quality control_GWAS/Step1-QC_GWAS_Finngen.R")     # FinnGen R12 dementia endpoints
-```
-
-Each script standardises column names, derives beta and standard error from odds ratios where only an OR and confidence interval are reported, computes minor allele frequency and Z, harmonises alleles, and lifts GRCh38 studies down to GRCh37 (hg19). Outputs land in `Format_sumstats_data/` and `Final_processed_data/`.
-
-### Step 2 · MTAG
-
-```bash
-conda activate py27
-cd mtag-master
 python mtag.py \
-  --sumstats "MTAGMDDsummary.txt,MTAGADsummary.txt" \
-  --out "/path/to/MTAG_results/MDD_AD" \
+  --sumstats "/path/to/MTAGMDDsummary.txt,/path/to/MTAGADsummary.txt" \
+  --out "/path/to/MTAG_results/MDD_AD/mtag_results" \
   --n_min 0.0 \
   --force \
   --stream_stdout
 ```
 
-Run one invocation per trait pair. `--n_min 0.0` disables the minimum sample-size-ratio filter. Joint summary statistics from this stage feed every later stage.
+**Inputs:** prepared summary statistics for one trait pair.  
+**Outputs:** `mtag_results_trait_1.txt`, `mtag_results_trait_2.txt` and the run log under the selected pair directory.
 
-### Step 3 · FUMA post-processing
+`--n_min 0.0` disables the sample-size-ratio filter. `--force` permits estimation when an input trait's mean chi-square is below 1.02; inspect the diagnostic log for those runs.
 
-Upload harmonised or MTAG statistics to FUMA, download the result archives, then process them in order. Edit the directory constants near the top or bottom of each script before running.
+<a id="stage-3"></a>
+### 03. Process FUMA annotation outputs
+
+Submit the association files to [FUMA](https://fuma.ctglab.nl/) and download each job's outputs. After configuring the script paths, start the first processing step from this repository's root:
 
 ```bash
-conda activate gwas_py
+conda activate dementia_depression_py
 python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_1_Table_creating.py"
-python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_2_Merging_by_trait.py"
-python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_3_Robust_filter.py"
-python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_4_Delete_failed.py"
-python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_5_Unique_IndSNPs.py"
-python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_6.1_ExamSNPs_dementia.py"
-python "Step 3. Functional mapping and annotation (FUMA)/Step3-FUMA_6.2_ExamSNPs_depression.py"
 ```
 
-| Script | Purpose |
-| ------ | ------- |
-| `1_Table_creating` | parse raw FUMA outputs (`leadSNPs.txt`, `IndSigSNPs.txt`, `snps.txt`, `annov.txt`) into harmonised per-locus tables |
-| `2_Merging_by_trait` | merge locus annotations across trait pairs |
-| `3_Robust_filter` | concordance and robustness checks against the source statistics |
-| `4_Delete_failed` | drop non-robust entries, keep high-confidence loci |
-| `5_Unique_IndSNPs` | deduplicate independent lead SNPs by trait combination |
-| `6.1` / `6.2` | build dementia-specific and depression-specific inspection tables |
+Continue through the configured scripts in this order:
 
-### Step 4 · Novel-locus definition
+1. Assemble pair-specific SNP/locus annotation tables.
+2. Merge tables by target trait.
+3. Compare associations with the corresponding original GWAS and remove failed SNP–trait entries.
+4. Complete the additional FUMA jobs expected under `4_FUMA_for_ld/`, then parse their independent-SNP annotations.
+5. Add partner-trait MTAG statistics to the final inspection tables.
 
-```bash
-python "Step 4. Novel loci definition and replication/Step4-NovelLoci_1_definition.py"
-```
+The original-GWAS filter uses `P ≤ 0.01` and effect-direction agreement after accounting for matched or swapped alleles. Partner-trait inspection records whether an included MTAG association reaches `P < 5 × 10⁻⁸`.
 
-Cross-references FUMA loci against the GWAS Catalog (`gwascatalog.txt`) to flag loci not previously reported. `Step4-NovelLoci_2_replication_SMR.txt` documents converting eQTL summary data to BESD format and running SMR against the MTAG signals for replication.
-
-### Step 5 · Trait–trait colocalisation
-
-```r
-source("Step 5. Trait-trait colocalisation analysis/Step5-Hyprcoloc_Trait-Trait.R")
-```
-```bash
-python "Step 5. Trait-trait colocalisation analysis/Step5_Merging_Trait-Trait_coloc.py"
-```
-
-Builds effect and standard-error matrices from MTAG results at sentinel SNPs, runs HyPrColoc per trait pair, then consolidates posterior probabilities and credible sets into a single table.
-
-### Step 6 · GWAS–eQTL colocalisation
-
-```r
-source("Step 6. trait-eQTL colocalisation analysis/Step6-Hyprcoloc_GWAS-eQTL.R")        # GTEx v7
-source("Step 6. trait-eQTL colocalisation analysis/Step6-Hyprcoloc_3_GWAS-eQTLBrain.R")  # MetaBrain
-source("Step 6. trait-eQTL colocalisation analysis/Step6_Merging_1_gene_symbol.R")       # probe to symbol
-```
-```bash
-python "Step 6. trait-eQTL colocalisation analysis/Step6_Merging_2_GWAS-eQTL_coloc.py"
-```
-
-Tests MTAG loci for colocalisation with brain eQTL panels across harmonised allele windows, maps probes to gene symbols, and consolidates the results.
-
-### Step 7 · Single-cell validation
-
-Load the environment script first, then run the analyses in order. Set `setwd()` and the dataset paths at the top of each file.
-
-```r
-source("Step 7. Single-cell RNA analysis/Step7-scRNA_analysis_Rset.R")          # libraries
-source("Step 7. Single-cell RNA analysis/Step7-01scRNA_analysis_qc.R")          # QC, diagnosis labels
-source("Step 7. Single-cell RNA analysis/Step7-02scRNA_analysis_DGE.R") # DE + co-expression
-source("Step 7. Single-cell RNA analysis/Step7-03scRNA_analysis_hdWGCNA.R")       # pseudobulk DS
-source("Step 7. Single-cell RNA analysis/Step7-04scRNA_analysis_CellChat.R")     # cell communication
-source("Step 7. Single-cell RNA analysis/Step7-05scRNA_analysis_scTenifoldKnk.R") # NEGR1 knockout
-```
-
-| Script | Method | Output |
-| ------ | ------ | ------ |
-| `01_QC` | Seurat, scCustomize | quality-controlled objects, harmonised diagnosis labels |
-| `02_MAST&hdWGCNA` | MAST, hdWGCNA | cell-type differential expression, co-expression modules |
-| `03_muscat` | muscat | pseudobulk differential-state genes by cell type |
-| `04_CellChat` | CellChat | cell–cell communication networks, NEGR signalling |
-| `05_scTenifoldKnk` | scTenifoldKnk | virtual NEGR1 knockout, differential gene regulation |
-
----
-
-## 📤 Outputs
-
-| Output | Typical location | Description |
-| ------ | ---------------- | ----------- |
-| Harmonised GWAS | `Final_processed_data/` | QC'd, build-harmonised summary statistics |
-| MTAG results | MTAG output prefix | joint multi-trait statistics per trait pair |
-| FUMA tables | FUMA results directory | per-locus annotation, robust and deduplicated lead SNPs |
-| Novel loci | novel-locus output | candidate loci absent from known catalogues |
-| Colocalisation | colocalisation output | trait–trait and GWAS–eQTL posterior probabilities and credible sets |
-| Single-cell | per-script output | DE tables, co-expression modules, communication networks, knockout results |
-
----
-
-## 🔁 Reproducibility notes
-
-- **Paths.** Every script encodes absolute Windows-style paths from the original analysis. Edit these before running, or mirror the directory layout locally.
-- **Builds.** Inputs arrive in a mix of GRCh37 and GRCh38. Confirm the build of each source, keep liftover chain files available, and verify a consistent build before MTAG and colocalisation.
-- **Ancestry.** All input GWAS are European-ancestry, matching the 1000 Genomes EUR linkage-disequilibrium reference and the European brain expression panels used downstream. MTAG corrects for cross-trait sample overlap through the LDSC intercept. Keeping inputs within one ancestry avoids linkage-disequilibrium mismatch in MTAG and in the colocalisation steps.
-- **Allele orientation.** Effect-allele orientation must be consistent across traits before MTAG and across trait and eQTL before HyPrColoc. Misaligned alleles are a common cause of spurious or absent signal.
-- **MTAG environment.** MTAG depends on Python 2.7 and an older Fortran runtime. Keep it isolated from the Python 3 and R environments used elsewhere.
-- **Disk.** Intermediate GWAS and eQTL files are large. Allow ample free space before starting.
-
----
-
-## 🔧 Troubleshooting
-
-| Symptom | Likely cause and fix |
-| ------- | -------------------- |
-| Missing columns during harmonisation | check delimiter, header case, and required fields (SNP, CHR, BP, effect and other allele, BETA or OR, SE, P) |
-| Build mismatch between traits | confirm the source build and the liftover chain path used by `rtracklayer` |
-| MTAG alignment errors | verify allele orientation and sample-size metadata, and that SNP identifiers match across traits |
-| FUMA parsing errors | unzip FUMA archives and keep the original directory structure before Step 3 |
-| HyPrColoc returns nothing | check MAF and effect alignment, region window size, and missingness filters |
-| Single-cell object will not load | confirm the GEO files, the matrix and barcode and feature triplet, and the working directory |
-
----
-
-## 📚 Citation
-
-If this pipeline supports your work, please cite the repository and the methods it builds on.
-
-**Repository**
-> Ding H, Li N, Yoo JS. Dementia–Depression Multi-Trait Analysis Pipeline. GitHub repository. https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis
+**Inputs:** downloaded FUMA tables, original GWAS statistics and pair-specific MTAG outputs.  
+**Outputs:** annotation, failure-list, filtered and partner-trait inspection CSVs.
 
 <details>
-<summary><b>Methods references</b></summary>
+<summary>FUMA script index</summary>
 
-- **MTAG.** Turley P, Walters RK, Maghzian O, et al. Multi-trait analysis of genome-wide association summary statistics using MTAG. *Nat Genet*. 2018;50:229–237. [doi:10.1038/s41588-017-0009-4](https://doi.org/10.1038/s41588-017-0009-4)
-- **FUMA.** Watanabe K, Taskesen E, van Bochoven A, et al. Functional mapping and annotation of genetic associations with FUMA. *Nat Commun*. 2017;8:1826. [doi:10.1038/s41467-017-01261-5](https://doi.org/10.1038/s41467-017-01261-5)
-- **HyPrColoc.** Foley CN, Staley JR, Breen PG, et al. A fast and efficient colocalization algorithm for identifying shared genetic risk factors across multiple traits. *Nat Commun*. 2021;12:764. [doi:10.1038/s41467-020-20885-8](https://doi.org/10.1038/s41467-020-20885-8)
-- **SMR.** Zhu Z, Zhang F, Hu H, et al. Integration of summary data from GWAS and eQTL studies predicts complex trait gene targets. *Nat Genet*. 2016;48:481–487. [doi:10.1038/ng.3538](https://doi.org/10.1038/ng.3538)
-- **Seurat.** Hao Y, Hao S, Andersen-Nissen E, et al. Integrated analysis of multimodal single-cell data. *Cell*. 2021;184:3573–3587. [doi:10.1016/j.cell.2021.04.048](https://doi.org/10.1016/j.cell.2021.04.048)
-- **MAST.** Finak G, McDavid A, Yajima M, et al. MAST, a flexible statistical framework for single-cell RNA sequencing data. *Genome Biol*. 2015;16:278. [doi:10.1186/s13059-015-0844-5](https://doi.org/10.1186/s13059-015-0844-5)
-- **hdWGCNA.** Morabito S, Reese F, Rahimzadeh N, et al. hdWGCNA identifies co-expression networks in high-dimensional transcriptomics data. *Cell Rep Methods*. 2023;3:100498. [doi:10.1016/j.crmeth.2023.100498](https://doi.org/10.1016/j.crmeth.2023.100498)
-- **muscat.** Crowell HL, Soneson C, Germain PL, et al. muscat detects subpopulation-specific state transitions from multi-sample multi-condition single-cell transcriptomics data. *Nat Commun*. 2020;11:6077. [doi:10.1038/s41467-020-19894-4](https://doi.org/10.1038/s41467-020-19894-4)
-- **CellChat.** Jin S, Guerrero-Juarez CF, Zhang L, et al. Inference and analysis of cell-cell communication using CellChat. *Nat Commun*. 2021;12:1088. [doi:10.1038/s41467-021-21246-9](https://doi.org/10.1038/s41467-021-21246-9)
-- **scTenifoldKnk.** Osorio D, Zhong Y, Li G, et al. scTenifoldKnk, an efficient virtual knockout tool for gene function predictions via single-cell gene regulatory network perturbation. *Patterns*. 2022;3:100434. [doi:10.1016/j.patter.2022.100434](https://doi.org/10.1016/j.patter.2022.100434)
+| Script | Function |
+| :--- | :--- |
+| `Step3-FUMA_1_Table_creating.py` | Assemble annotation tables and label lead SNPs `Top` |
+| `Step3-FUMA_2_Merging_by_trait.py` | Combine pair-specific tables by target trait |
+| `Step3-FUMA_3_Robust_filter.py` | Export failed original-GWAS checks and reasons |
+| `Step3-FUMA_4_Delete_failed.py` | Remove matching failed SNP–trait rows |
+| `Step3-FUMA_5_Unique_IndSNPs.py` | Parse independent SNPs defined in the additional FUMA jobs |
+| `Step3-FUMA_6.1_ExamSNPs_dementia.py` | Add depression-related partner statistics |
+| `Step3-FUMA_6.2_ExamSNPs_depression.py` | Add dementia/cognition partner statistics |
+
+FUMA inputs include `leadSNPs.txt`, `IndSigSNPs.txt`, `snps.txt`, `annov.txt`, `GenomicRiskLoci.txt` and `genes.txt`. Retain the files and job settings together.
 
 </details>
 
----
+<a id="stage-4"></a>
+### 04. Review catalogue evidence and run SMR follow-up
 
-## 📄 License
+`Step4-NovelLoci_definition.py` searches phenotype terms in FUMA's `gwascatalog.txt` and returns matching genomic-locus identifiers. These matches support manual review of previously reported associations and locus boundaries.
 
-Released under the [MIT License](LICENSE). Copyright (c) 2025 Hexiao-DING.
+`Step4-NovelLoci_replication_SMR.txt` contains commands for SMR follow-up using brain expression-summary data, GWAS statistics, a gene list and a PLINK-format 1000 Genomes EUR reference. The example includes a 1,000 kb cis window.
 
-The pipeline depends on third-party tools and public datasets carrying their own licenses and data-use terms. Review and comply with each before use and redistribution.
+**Inputs:** FUMA catalogue annotations; GWAS, eQTL and LD resources for SMR.  
+**Outputs:** catalogue-matched locus identifiers and SMR association output.
 
----
+<a id="stage-5"></a>
+### 05. Evaluate trait–trait colocalisation
 
-## 🙏 Authors and acknowledgements
+`Step5-Coloc_Trait-Trait.R` applies **`coloc::coloc.abf()`** to paired regional MTAG profiles. It selects FUMA `Top` SNPs as sentinels and extracts ±200 kb windows. Regional screening requires a minimum original-GWAS P value of `5 × 10⁻⁴` or lower in at least one trait. All matched variants within retained windows enter the colocalisation analysis.
 
-| Role | Name | Affiliation |
-| ---- | ---- | ----------- |
-| Lead, genomics pipeline | Hexiao Ding | The Hong Kong Polytechnic University |
-| Single-cell analysis | Na Li | Sichuan University, State Key Laboratory of Biotherapy |
-| Supervisor | Dr. Jung Sun Yoo | The Hong Kong Polytechnic University |
+The model uses `p1 = p2 = 1 × 10⁻⁴` and `p12 = 5 × 10⁻⁶`. Cognitive performance is quantitative with `sdY = 1`; the other GWAS inputs are configured as case–control. The implementation requires at least two matched variants.
 
-We thank the GWAS Catalog, FinnGen, GTEx, MetaBrain, and the contributing GEO studies for making the underlying data available, and the developers of MTAG, FUMA, HyPrColoc, SMR, and the single-cell tools listed above.
+**Inputs:** FUMA sentinels, paired MTAG outputs and original GWAS statistics.  
+**Outputs:** `coloc_<PAIR>.csv` and `coloc_<PAIR>_SNP.csv` containing regional H0–H4 probabilities and conditional variant-level probabilities.
 
-<div align="center">
+`Step5-Coloc_Trait-Trait_sensitivity.R` generates prior-sensitivity plots for selected tests using the decision rule `H4 > 0.7`. The analysis assumes at most one causal variant per trait in each region. `SNP.PP.H4` describes variant probabilities conditional on a shared causal signal.
 
-**Questions or issues?** Open an [issue](https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis/issues) on the repository.
+<a id="stage-6"></a>
+### 06. Evaluate GWAS–eQTL colocalisation
 
-</div>
+`Step6-Coloc_GWAS-eQTL.R` analyses **all 48 GTEx v7 tissues** using the all-associations resource. Candidate variants from Stage 5 regions with `PP.H4 ≥ 0.7` define new ±200 kb windows. Each trait-specific MTAG profile is tested separately against each gene–tissue eQTL profile using the same priors as Stage 5. Expression is configured as quantitative with `sdY = 1`.
+
+GRCh37 position/allele keys connect GWAS variants to GTEx identifiers. Matching allows allele-order swaps and single-nucleotide strand complements; ambiguous mappings are excluded. DuckDB queries the large tissue files. The eQTL input retains regional associations irrespective of individual-SNP significance.
+
+**Inputs:** Stage 5 summaries, corresponding MTAG outputs and GTEx v7 allpairs files.  
+**Outputs:** per-tissue tables, `coloc_GWAS_eQTL_all.csv`, the selected table `coloc_GWAS_eQTL_sig.csv`, and stored SNP-level records.
+
+The selected summary uses `PP.H4 ≥ 0.8`; SNP-level records are stored for tests with `PP.H4 ≥ 0.7`. `Step6-Coloc_GWAS-eQTL_sensitivity.R` examines brain-tissue tests with `PP.H4 > 0.7`. Gene identifiers remain Ensembl IDs. Completion markers allow tissue-level resumption; use a fresh output directory after changing the analysis configuration.
+
+<a id="stage-7"></a>
+### 07. Analyse brain single-nucleus transcriptomes
+
+`Step7-01scRNA_analysis_qc.R` prepares the dementia, AD-subgroup and MDD analysis objects. Published cell-type annotations are retained. Depression preprocessing includes log-normalisation, 3,000 variable genes and Harmony integration by donor sample. Downstream scripts use the dementia cohort as an example, with alternative inputs and settings for the AD subgroup and MDD cohort.
+
+The major populations are astrocytes, endothelial cells, excitatory neurons, inhibitory neurons, microglia, oligodendrocytes and oligodendrocyte precursor cells. Ependymal or mixed/unknown annotations are excluded as specified in each module.
+
+| Analysis | Input and unit | Implementation | Principal outputs |
+| :--- | :--- | :--- | :--- |
+| Differential expression | Log-normalised RNA; nuclei within each cell type | MAST with `sex` and `nFeature_RNA` covariates | Per-cell-type gene tables |
+| Pseudobulk differential expression | Raw counts summed by cell type and donor | muscat/edgeR; `~ 0 + group_id + sex`; case-minus-control contrast | Donor-level differential-state tables |
+| Co-expression | Metacells formed within cell type and donor | hdWGCNA signed networks; module eigengenes and connectivity | Modules, hub genes and network objects |
+| Module comparisons | Cell-level module eigengenes; separate preservation analysis | Wilcoxon comparison; control-reference preservation with 250 permutations | Module comparison and preservation tables |
+| Communication inference | Log-normalised RNA pooled by condition | CellChat with `CellChatDB.human` | Ligand–receptor and pathway network summaries |
+| Virtual perturbation | Raw neuronal counts, separately by cell type and diagnosis | scTenifoldKnk with a configurable target gene | Differential-regulation tables and perturbation objects |
+
+**Inputs:** cohort analysis objects with RNA counts, normalised expression, cell-type labels and donor metadata.  
+**Outputs:** processed Seurat objects, gene/module tables, inferred network objects and analysis figures.
+
+<details>
+<summary>Single-nucleus script index and analysis settings</summary>
+
+| Script | Function |
+| :--- | :--- |
+| `Step7-scRNA_analysis_Rset.R` | Load packages and configure the working directory |
+| `Step7-01scRNA_analysis_qc.R` | Import data, join metadata and prepare cohort objects |
+| `Step7-02scRNA_analysis_DGE.R` | Run both MAST and pseudobulk analyses |
+| `Step7-03scRNA_analysis_hdWGCNA.R` | Construct and compare co-expression modules |
+| `Step7-04scRNA_analysis_CellChat.R` | Infer and compare communication networks |
+| `Step7-05scRNA_analysis_scTenifoldKnk.R` | Perform virtual network perturbation |
+
+**Preprocessing.** Dementia nuclei are retained with `nFeature_RNA < 9000` and `nCount_RNA < 60000`. Depression thresholds depend on sample category:
+
+| Category | UMI count | Detected genes | Mitochondrial fraction |
+| :--- | :--- | :--- | :--- |
+| Female v2 | `< 25,000` | `> 250` | `< 10%` |
+| Female v3 | `< 120,000` | `> 350` | `< 10%` |
+| Male | `< 35,000` | `> 350` | `< 10%` |
+
+Both workflows use RNA log-normalisation with a scale factor of 10,000. Depression neighbour construction and UMAP use the first 20 Harmony dimensions, with `k.param = 30` and clustering resolution 0.7.
+
+**Differential expression.** MAST uses `min.pct = 0.1`, `logfc.threshold = 0` and exports all tested genes. Up/Down labels use the returned `p_val_adj < 0.05` and absolute log2 fold change ≥0.25. Pseudobulk retains genes detected in more than ten cells before aggregation and runs `pbDS(method = "edgeR", min_cells = 10, filter = "both")`. Preserve each method's adjusted-P columns.
+
+**Co-expression.** Gene selection requires expression in at least 1% of cells. Metacell settings are `k = 25`, `max_shared = 10` and `min_cells = 50`. Network powers are configured by cohort and cell type. The script exports module assignments and the top 20 hub genes per module.
+
+**Communication.** CellChat uses `type = "triMean"`, `population.size = FALSE`, 100 bootstraps and a minimum group size of ten cells. The pathway-ranking comparison uses `do.stat = FALSE`.
+
+**Virtual perturbation.** The supplied example selects excitatory and inhibitory neurons. It uses 10,000 variable genes, includes the target when present, skips groups with fewer than 500 cells and subsamples groups exceeding 10,000 cells. Network settings include `nc_nNet = 10`, `nc_nCells = 500` and seed 123.
+
+</details>
+
+<a id="authors-and-contact"></a>
+## Authors and contact
+
+| Name | Role |
+| :--- | :--- |
+| Li Na | Data analysis |
+| Hexiao Ding | Data analysis |
+| Jung Sun Yoo | Principal investigator and supervisor |
+
+We welcome research collaborations. Please contact our principal investigator, **Prof. Jung Sun Yoo**, at [jungsun.yoo@polyu.edu.hk](mailto:jungsun.yoo@polyu.edu.hk).
+
+Visit the [MI² Lab website](https://mi2-lab.com/) to learn more about our research.
+
+<a id="availability"></a>
+## Availability, citation and licence
+
+**Code.** The analysis scripts are available in this [GitHub repository](https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis) under the [MIT License](LICENSE), copyright 2025 Hexiao-DING. Record the commit or release used when citing or reusing the code.
+
+**Data.** GWAS and GEO accessions are linked in the data tables. Large source datasets and reference resources are obtained separately from their providers and remain subject to their original access and reuse terms.
+
+**Citation.** Cite the repository version used, the relevant source datasets and the method publications associated with the analyses performed.
+
+<details>
+<summary>Method documentation</summary>
+
+| Component | Documentation |
+| :--- | :--- |
+| GWAS preparation | [MungeSumstats](https://bioconductor.org/packages/MungeSumstats/) |
+| Multi-trait analysis | [MTAG](https://github.com/JonJala/mtag) |
+| Annotation | [FUMA](https://fuma.ctglab.nl/) |
+| Colocalisation | [coloc](https://chr1swallace.github.io/coloc/) |
+| Expression-based follow-up | [SMR](https://yanglab.westlake.edu.cn/software/smr/) |
+| Single-nucleus preprocessing | [Seurat](https://satijalab.org/seurat/), [Harmony](https://github.com/immunogenomics/harmony) |
+| Differential expression | [MAST](https://bioconductor.org/packages/MAST/), [muscat](https://bioconductor.org/packages/muscat/), [edgeR](https://bioconductor.org/packages/edgeR/) |
+| Co-expression | [hdWGCNA](https://smorabit.github.io/hdWGCNA/) |
+| Communication | [CellChat](https://github.com/jinworks/CellChat) |
+| Virtual perturbation | [scTenifoldKnk](https://github.com/cailab-tamu/scTenifoldKnk) |
+
+</details>
+
+For questions about the code or to report an issue, use [GitHub Issues](https://github.com/Hexiao-DING/Dementia_Depression_Multi-traits-analysis/issues).
