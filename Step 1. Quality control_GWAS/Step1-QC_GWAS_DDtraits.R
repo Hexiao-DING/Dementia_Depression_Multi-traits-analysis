@@ -1,3 +1,5 @@
+#@author: Li Na, SCU, SKLB
+
 # ============================
 # Step 0. Install and load required packages
 # ============================
