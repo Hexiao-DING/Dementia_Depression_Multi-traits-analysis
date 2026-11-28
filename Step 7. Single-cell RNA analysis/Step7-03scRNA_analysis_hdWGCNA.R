@@ -1,24 +1,24 @@
 #@author: Li Na, SCU, SKLB
 
 # NOTE: The code below uses DEM as an example.
-# ============================================================
-# ========================= hdWGCNA =========================
-# ============================================================
-# DEM: Exclude Ependymal cell; MDD: Exclude Mixed/Unknown
-set.seed(12345)
-
-# -------------------- 1. Load data --------------------
-load("./03_snRNA_qc/DEM/seurat_dem.Rdata")
+# DEM data
+# load("./03_snRNA_qc/DEM/seurat_dem.Rdata")
 # AD data (subset)
 # load("./03_snRNA_qc/DEM/seurat_ad.Rdata")
 # MDD data
 # load("./03_snRNA_qc/MDD/final_seurat_mdd.Rdata")
+# DEM: Exclude Ependymal cell; MDD: Exclude Mixed/Unknown
+
+# ============================================================
+# ========================= hdWGCNA =========================
+# ============================================================
+set.seed(12345)
+
+# -------------------- 1. Load data --------------------
+load("./03_snRNA_qc/DEM/seurat_dem.Rdata")
 seurat_all <- seu.obj
 DefaultAssay(seurat_all) <- "RNA"
-# DEM: exclude Ependymal cell
 celltypes <- setdiff(unique(seurat_all$cell.type), "Ependymal cell")
-# MDD: exclude Mixed/Unknown
-# celltypes <- setdiff(unique(seurat_all$cell.type), "Mixed/Unknown")
 outbase <- "./05_snRNA_hdWGCNA/DEM"
 dir.create(outbase, recursive=TRUE, showWarnings=FALSE)
 
