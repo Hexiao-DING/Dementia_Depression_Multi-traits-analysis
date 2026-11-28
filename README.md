@@ -1,6 +1,6 @@
 # Shared genetic signals across multiple dementia and depression phenotypes with concordant neuronal expression changes
 
-**Na Li (Sichuan University) · Hexiao Ding (PolyU) · Jung Sun Yoo (PolyU)**
+**Na Li (Sichuan University) · Hexiao Ding (HK PolyU) · Jung Sun Yoo (HK PolyU)**
 
 [MI² Lab (Molecular Imaging & Intelligence Laboratory)](https://mi2-lab.com/)  
 Department of Health Technology and Informatics, The Hong Kong Polytechnic University
