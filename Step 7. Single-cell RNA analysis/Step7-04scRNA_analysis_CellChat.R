@@ -1,4 +1,5 @@
 #@author: Li Na, SCU, SKLB
+# NOTE: The code below uses DEM as an example.
 
 # ============================================================
 # CellChat: Control vs DEM
@@ -15,7 +16,7 @@ dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
 
 # ============================================================
-# 1. 读取Seurat数据
+# 1. Read the Seurat data
 # ============================================================
 load(file = "./03_snRNA_qc/DEM/seurat_dem.Rdata")
 seurat_obj <- seu.obj
@@ -46,7 +47,7 @@ min.cells <- 10
 table(meta$labels, meta$diagnosis)
 
 # ============================================================
-# 2. 分别创建Control和DEM的CellChat对象
+# 2. Create CellChat objects for Control and DEM respectively
 # ============================================================
 
 cells.ctrl <- rownames(meta)[meta$diagnosis == group.ctrl]
@@ -69,7 +70,7 @@ gc()
 
 
 # ============================================================
-# 3. CellChat通讯概率计算
+# 3. CellChat Communication Probability Calculation
 # ============================================================
 
 run_cellchat <- function(cellchat) {
@@ -106,7 +107,7 @@ saveRDS(cellchat_dem, file.path(outdir, "cellchat_DEM.rds"))
 
 
 # ============================================================
-# 4. 合并Control和DEM
+# 4. Merge Control and DEM
 # ============================================================
 
 object.list <- list(Control = cellchat_ctrl, DEM = cellchat_dem)
@@ -120,7 +121,7 @@ saveRDS(cellchat_merged, file.path(outdir, "cellchat_merged.rds"))
 
 
 # ============================================================
-# 5. 比较总体通讯数量和通讯强度
+# 5. Compare the number and intensity of communications
 # ============================================================
 
 p1 <- compareInteractions(cellchat_merged, show.legend = FALSE)
@@ -132,7 +133,7 @@ ggsave(file.path(outdir, "01_Overall_communication.pdf"), p, width = 9, height =
 
 
 # ============================================================
-# 6. Control和DEM各自的整体通讯网络
+# 6. The overall communication networks
 # ============================================================
 
 max.count <- max(sapply(object.list, function(x) max(x@net$count)))
@@ -157,8 +158,7 @@ dev.off()
 
 
 # ============================================================
-# 7. DEM vs Control差异通讯网络
-# 红色=DEM增强，蓝色=DEM减弱
+# 7. Difference in Communication Network between DEM and Control
 # ============================================================
 
 pdf(file.path(outdir, "03_Differential_network.pdf"), width = 13, height = 6)
@@ -171,7 +171,7 @@ dev.off()
 
 
 # ============================================================
-# 8. 差异通讯热图
+# 8. Differential communication heatmap
 # ============================================================
 
 ht1 <- netVisual_heatmap(cellchat_merged, measure = "count")
@@ -183,7 +183,7 @@ dev.off()
 
 
 # ============================================================
-# 9. Outgoing / Incoming通讯角色
+# 9. Outgoing / Incoming Communication role
 # ============================================================
 
 num.link <- sapply(object.list, function(x) {
@@ -206,7 +206,7 @@ ggsave(file.path(outdir, "05_Signaling_role_scatter.pdf"), p, width = 12, height
 
 
 # ============================================================
-# 10. Outgoing / Incoming信号通路热图
+# 10. Outgoing / Incoming Signal pathway heatmap
 # ============================================================
 
 pathway.union <- union(cellchat_ctrl@netP$pathways, cellchat_dem@netP$pathways)
@@ -232,7 +232,7 @@ for (pattern.use in c("outgoing", "incoming")) {
 
 
 # ============================================================
-# 11. 全部信号通路Information flow比较
+# 11. Comparison of all signal pathways Information flow
 # ============================================================
 
 p1 <- rankNet(
@@ -251,7 +251,7 @@ ggsave(file.path(outdir, "07_Pathway_information_flow.pdf"), p, width = 15, heig
 
 
 # ============================================================
-# 12. 导出全部信号通路通讯强度
+# 12. Export all signal pathway communication intensities
 # ============================================================
 
 flow.ctrl <- apply(cellchat_ctrl@netP$prob, 3, sum)
@@ -282,7 +282,7 @@ write_xlsx(pathway_df, file.path(outdir, "08_All_pathway_information_flow.xlsx")
 
 
 # ============================================================
-# 13. 导出全部细胞类型对的通讯数量与强度
+# 13. Export the total number and intensity of communication for all cell types
 # ============================================================
 
 get_net_df <- function(cellchat) {
@@ -315,7 +315,7 @@ write_xlsx(cellpair_df, file.path(outdir, "09_Cellpair_differential_communicatio
 
 
 # ============================================================
-# 14. 导出全部配体-受体通讯
+# 14. Export all ligand-receptor communications
 # ============================================================
 
 net_ctrl <- subsetCommunication(cellchat_ctrl, slot.name = "net")
@@ -350,73 +350,10 @@ write_xlsx(
   file.path(outdir, "10_All_Ligand_Receptor_communication.xlsx")
 )
 
-
 # ============================================================
-# 15. 自动选择通讯变化较大的信号通路
+# 15. Save results
 # ============================================================
-cellchat_dem <- readRDS("./06_snRNA_CellChat/DEM/cellchat_DEM.rds")
-cellchat_ctrl <- readRDS("./06_snRNA_CellChat/DEM/cellchat_Control.rds")
-cellchat_merged <- readRDS("./06_snRNA_CellChat/DEM/cellchat_merged.rds")
-common.pathways <- intersect(cellchat_ctrl@netP$pathways, cellchat_dem@netP$pathways)
-top.pathways <- head(intersect(pathway_df$pathway, common.pathways), 5)
-
-print(top.pathways)
-top.pathways<-c("Glutamate")
-for (i in seq_along(top.pathways)) {
-  
-  pw <- top.pathways[i]
-  file.name <- paste0(sprintf("%02d_", i), make.names(pw))
-  
-  # 配体-受体气泡图
-  p <- netVisual_bubble(
-    cellchat_merged,
-    signaling = pw,
-    comparison = c(1, 2),
-    angle.x = 45,
-    remove.isolate = TRUE,
-    title.name = paste(pw, "- Control vs DEM")
-  )
-  
-  print(p)
-  ggsave(file.path(outdir, paste0("11_Bubble_", file.name, ".pdf")),
-         p, width = 14, height = 7)#Glu 16 18
-  
-  # 两组使用相同的通讯强度标尺
-  edge.max <- max(
-    cellchat_ctrl@netP$prob[, , pw],
-    cellchat_dem@netP$prob[, , pw]
-  )
-  
-  pdf(file.path(outdir, paste0("12_Network_", file.name, ".pdf")),
-      width = 13, height = 6)
-  
-  par(mfrow = c(1, 2), xpd = TRUE)
-  
-  netVisual_aggregate(
-    cellchat_ctrl, signaling = pw, layout = "circle",
-    edge.weight.max = edge.max, edge.width.max = 10,
-    signaling.name = paste(pw, "- Control")
-  )
-  
-  netVisual_aggregate(
-    cellchat_dem, signaling = pw, layout = "circle",
-    edge.weight.max = edge.max, edge.width.max = 10,
-    signaling.name = paste(pw, "- DEM")
-  )
-  
-  dev.off()
-}
-
-
-# ============================================================
-# 16. 保存分析结果
-# ============================================================
-
 saveRDS(cellchat_ctrl, file.path(outdir, "cellchat_Control.rds"))
 saveRDS(cellchat_dem, file.path(outdir, "cellchat_DEM.rds"))
 saveRDS(cellchat_merged, file.path(outdir, "cellchat_merged.rds"))
-
-writeLines(capture.output(sessionInfo()), file.path(outdir, "sessionInfo.txt"))
-
-cat("\nCellChat Control vs DEM analysis completed.\n")
 
