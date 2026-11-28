@@ -97,8 +97,8 @@ The workflow runs as a single linear pipeline. European-ancestry GWAS summary st
 | 2 | `Step 2. MTAG_Linux command` | Shell / Python 2.7 | MTAG |
 | 3 | `Step 3. Functional mapping and annotation (FUMA)` | Python | pandas, FUMA outputs |
 | 4 | `Step 4. Novel loci definition and replication` | Python / Shell | pandas, SMR |
-| 5 | `Step 5. Trait-trait colocalisation analysis` | R / Python | hyprcoloc |
-| 6 | `Step 6. trait-eQTL colocalisation analysis` | R / Python | hyprcoloc, GTEx v7, MetaBrain |
+| 5 | `Step 5. Trait-trait colocalisation analysis` | R / Python | coloc |
+| 6 | `Step 6. trait-eQTL colocalisation analysis` | R / Python | coloc, GTEx v7 |
 | 7 | `Step 7. Single-cell RNA analysis` | R | Seurat, MAST, hdWGCNA, muscat, CellChat, scTenifoldKnk |
 
 ---
@@ -126,26 +126,24 @@ Dementia_Depression_Multi-traits-analysis/
 │   └── Step3-FUMA_6.2_ExamSNPs_depression.py
 │
 ├── Step 4. Novel loci definition and replication/
-│   ├── Step4-NovelLoci_1_definition.py    # flag loci absent from known catalogues
-│   └── Step4-NovelLoci_2_replication_SMR.txt
+│   ├── Step4-NovelLoci_definition.py    # flag loci absent from known catalogues
+│   └── Step4-NovelLoci_replication_SMR.txt
 │
 ├── Step 5. Trait-trait colocalisation analysis/
-│   ├── Step5-Hyprcoloc_Trait-Trait.R      # HyPrColoc across trait pairs at sentinels
-│   └── Step5_Merging_Trait-Trait_coloc.py # consolidate per-pair results
+│   ├── Step5-Coloc_Trait-Trait.R      # HyPrColoc across trait pairs at sentinels
+│   └── Step5_Coloc_Trait-Trait_sensitivity.py # consolidate per-pair results
 │
 ├── Step 6. trait-eQTL colocalisation analysis/
-│   ├── Step6-Hyprcoloc_GWAS-eQTL.R        # HyPrColoc versus GTEx v7 brain eQTL
-│   ├── Step6-Hyprcoloc_3_GWAS-eQTLBrain.R # HyPrColoc versus MetaBrain eQTL
-│   ├── Step6_Merging_1_gene_symbol.R      # map probes to gene symbols
-│   └── Step6_Merging_2_GWAS-eQTL_coloc.py # consolidate eQTL colocalisation results
+│   ├── Step6-Coloc_GWAS-eQTL.R        # HyPrColoc versus GTEx v7 brain eQTL
+│   ├── Step6-Coloc_GWAS-eQTL_sensitivity.R # HyPrColoc versus MetaBrain eQTL
 │
 ├── Step 7. Single-cell RNA analysis/
 │   ├── Step7-scRNA_analysis_Rset.R        # environment and library setup
-│   ├── Step7-01scRNA_analysis_QC.R        # Seurat ingestion, QC, diagnosis labelling
-│   ├── Step7-02scRNA_analysis_MAST&hdWGCNA.R  # cell-type DE and co-expression networks
-│   ├── Step7-03scRNA_analysis_muscat.R    # pseudobulk differential state analysis
-│   ├── Step7-04scRNA_analysis_CellChat.R  # cell–cell communication, NEGR signalling
-│   └── Step7-05scRNA_analysis_scTenifoldKnk.R  # in-silico NEGR1 knockout
+│   ├── Step7-01scRNA_analysis_qc.R        # Seurat ingestion, QC, diagnosis labelling
+│   ├── Step7-02scRNA_analysis_DGE.R       # differential genes expression analysis (MAST&pseudobulk)
+│   ├── Step7-03scRNA_analysis_hdWGCNA.R   # cell-type co-expression networks
+│   ├── Step7-04scRNA_analysis_CellChat.R  # cell–cell communication
+│   └── Step7-05scRNA_analysis_scTenifoldKnk.R  # in-silico gene knockout
 │
 ├── LICENSE                                 # MIT
 └── README.md
@@ -404,9 +402,9 @@ Load the environment script first, then run the analyses in order. Set `setwd()`
 
 ```r
 source("Step 7. Single-cell RNA analysis/Step7-scRNA_analysis_Rset.R")          # libraries
-source("Step 7. Single-cell RNA analysis/Step7-01scRNA_analysis_QC.R")          # QC, diagnosis labels
-source("Step 7. Single-cell RNA analysis/Step7-02scRNA_analysis_MAST&hdWGCNA.R") # DE + co-expression
-source("Step 7. Single-cell RNA analysis/Step7-03scRNA_analysis_muscat.R")       # pseudobulk DS
+source("Step 7. Single-cell RNA analysis/Step7-01scRNA_analysis_qc.R")          # QC, diagnosis labels
+source("Step 7. Single-cell RNA analysis/Step7-02scRNA_analysis_DGE.R") # DE + co-expression
+source("Step 7. Single-cell RNA analysis/Step7-03scRNA_analysis_hdWGCNA.R")       # pseudobulk DS
 source("Step 7. Single-cell RNA analysis/Step7-04scRNA_analysis_CellChat.R")     # cell communication
 source("Step 7. Single-cell RNA analysis/Step7-05scRNA_analysis_scTenifoldKnk.R") # NEGR1 knockout
 ```
