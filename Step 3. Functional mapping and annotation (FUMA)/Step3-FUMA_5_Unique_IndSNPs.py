@@ -2,7 +2,7 @@
 """
 Created on Sun Nov  2 16:35:04 2025
 
-@author: user
+@author: Li Na, SCU, SKLB
 """
 
 import os
