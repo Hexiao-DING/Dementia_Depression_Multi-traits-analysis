@@ -1,4 +1,5 @@
 #@author: Li Na, SCU, SKLB
+
 # ============================================================
 # MTAG GWAS - GTEx v7 allpairs eQTL colocalization (GRCh37)
 # All 48 tissues; each GWAS x tissue x gene tested separately
