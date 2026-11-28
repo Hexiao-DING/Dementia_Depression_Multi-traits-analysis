@@ -1,11 +1,8 @@
+#@author: Li Na, SCU, SKLB
+
 # ============================================================
 # Coloc sensitivity analysis
 # ============================================================
-
-library(data.table)
-library(coloc)
-
-
 library(data.table)
 library(coloc)
 
