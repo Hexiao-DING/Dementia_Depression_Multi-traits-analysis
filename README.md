@@ -20,7 +20,7 @@ Scripts are grouped by analysis stage. R is used for GWAS preparation, colocalis
 | Stage | Directory | Role |
 | :--- | :--- | :--- |
 | [**01**](#stage-1) | [GWAS quality control](Step%201.%20Quality%20control_GWAS/) | Prepare harmonised summary statistics and MTAG inputs |
-| [**02**](#stage-2) | [Multi-trait analysis](Step%202.%20MTAG_Linux%20command/) | Generate trait-specific MTAG estimates for configured phenotype pairs |
+| [**02**](#stage-2) | [Multi-trait analysis and LAVA analyses](Step%202.%20MTAG_Linux%20command/) | Generate trait-specific MTAG estimates and LAVA genetic correlations for phenotype pairs |
 | [**03**](#stage-3) | [Functional annotation](Step%203.%20Functional%20mapping%20and%20annotation%20%28FUMA%29/) | Process FUMA outputs and compare SNP associations across traits |
 | [**04**](#stage-4) | [Catalogue review and SMR](Step%204.%20Novel%20loci%20definition%20and%20replication/) | Review previous associations and perform expression-based follow-up |
 | [**05**](#stage-5) | [Trait–trait colocalisation](Step%205.%20Trait-trait%20colocalisation%20analysis/) | Evaluate regional sharing between MTAG association profiles |
