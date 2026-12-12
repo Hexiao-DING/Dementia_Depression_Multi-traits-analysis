@@ -38,7 +38,7 @@ Stage 2 has two parallel analyses. **MTAG** estimates variant associations for e
 | :---: | :--- | :--- |
 | [01](#stage-1) | [GWAS quality control](Step%201.%20Quality%20control_GWAS/) | Harmonised summary statistics |
 | [02A](#mtag) | [MTAG](Step%202.%20MTAG_Linux%20command/Step2-MTAG_linux.txt) | Trait-specific associations for each phenotype pair |
-| [02B](#lava) | [**LAVA**](Step%202.%20MTAG_Linux%20command/LAVA%20analyses.R) | Local genetic correlations across 21 phenotype pairs |
+| [02B](#lava) | [LAVA](Step%202.%20MTAG_Linux%20command/LAVA%20analyses.R) | Local genetic correlations across 21 phenotype pairs |
 | [03](#stage-3) | [FUMA annotation](Step%203.%20Functional%20mapping%20and%20annotation%20%28FUMA%29/) | Annotated loci and checks against the original GWAS |
 | [04](#stage-4) | [Catalogue review and SMR](Step%204.%20Novel%20loci%20definition%20and%20replication/) | Previously reported associations and SMR estimates |
 | [05](#stage-5) | [Trait–trait colocalisation](Step%205.%20Trait-trait%20colocalisation%20analysis/) | Evidence for shared causal variants between traits |
