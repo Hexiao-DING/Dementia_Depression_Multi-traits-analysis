@@ -8,13 +8,46 @@
 # Step 1. Download and verify the official FUMA source code
 python3 fetch_source.py
 
-# Step 2. Prepare GWAS and LD reference inputs
-# Place the prepared LD intermediate tables in ../ld/
-# Reference population: 1000 Genomes Phase 3 EUR
-# Genome assembly: GRCh37
+
+# ===============================================================
+# Step 2. Prepare GWAS summary statistics and LD reference data
+
+# Reference panel
+# Use the European ancestry subset (503 unrelated individuals)
+# of the 1000 Genomes Project Phase 3 reference panel (GRCh37).
+# Reference genotypes are available from the International Genome
+# Sample Resource (IGSR):
+# https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/
+
+# Variant matching
+# Match MTAG variants to the reference panel using chromosome,
+# genomic position and the unordered pair of alleles.
+# Exclude the extended MHC region (chr6:29,614,758-33,170,276).
+
+# LD calculation
+# Calculate minor allele frequencies (MAF) from reference genotypes.
+# Compute pairwise LD as the squared Pearson correlation (r2)
+# between genotype dosages (0, 1 or 2 copies of the allele)
+# for variants on the same chromosome within 1 Mb of each other.
+
+# LD reference preparation
+# Retain pairwise LD information at r2 >= 0.1 for independent
+# significant SNP and lead SNP identification.
+# Extract reference variants at r2 >= 0.6 with independent
+# significant SNPs to define candidate SNPs and locus boundaries.
+# Include eligible reference variants absent from the GWAS.
+
+# Input preparation
+# Prepare the phenotype-specific GWAS association tables,
+# reference allele frequencies, pairwise LD relationships,
+# candidate SNPs and pooled independent SNP lists in ../ld/.
+# The prepared intermediate tables are required before running
+# prepare.py, which formats these data for the local execution
+# of the official FUMA SNP2GENE locus identification routines.
 
 python3 prepare.py AD DD MDD MADD
 
+# ===============================================================
 # Step 3. Identify independent significant SNPs and lead SNPs
 # Genome-wide significance threshold: P < 5e-8
 # Independent significant SNPs: r2 < 0.6
