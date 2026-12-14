@@ -1,0 +1,79 @@
+# Supplementary MTAG commands for the combined AD GWAS (GCST90012877)
+# MTAG v1.0.8, Python 2.7.18
+# Run after Steps 0-3 of Step2-MTAG_linux.txt
+
+# ================================
+# Step 4. Prepare MTAG input files
+# ================================
+
+# Original column order: SNP CHR BP A2 A1 pval N FRQ Z
+# A1 is the effect allele.
+
+cp ~/MTAG_input_data/MTAGDDsummary.txt .
+cp ~/MTAG_input_data/MTAGMDDsummary.txt .
+cp ~/MTAG_input_data/MTAGMADDsummary.txt .
+cp ~/MTAG_input_data/MTAGADsummary.txt .
+
+# Standardize column headers for MTAG
+sed -i '1s/.*/snpid\tchr\tbpos\tA2\tA1\tpval\tN\tfreq\tz/' MTAGDDsummary.txt
+sed -i '1s/.*/snpid\tchr\tbpos\tA2\tA1\tpval\tN\tfreq\tz/' MTAGMDDsummary.txt
+sed -i '1s/.*/snpid\tchr\tbpos\tA2\tA1\tpval\tN\tfreq\tz/' MTAGMADDsummary.txt
+sed -i '1s/.*/snpid\tchr\tbpos\tA2\tA1\tpval\tn\tfreq\tz/' MTAGADsummary.txt
+
+# Remove quotation marks and carriage returns
+sed -i 's/["\r]//g' MTAGDDsummary.txt MTAGMDDsummary.txt MTAGMADDsummary.txt MTAGADsummary.txt
+
+# ================================
+# Step 5. Run pairwise MTAG analyses
+# ================================
+
+export OPENBLAS_NUM_THREADS=2
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export NUMEXPR_NUM_THREADS=2
+
+# Maternal history of depression and AD (MHD-AD)
+mkdir -p ~/MTAG_results/DD_AD
+
+python mtag.py \
+  --sumstats "MTAGDDsummary.txt,MTAGADsummary.txt" \
+  --out ~/MTAG_results/DD_AD/mtag_results \
+  --n_min 0.0 \
+  --force \
+  --stream_stdout
+
+# Self-reported depression and AD (SRD-AD)
+mkdir -p ~/MTAG_results/MDD_AD
+
+python mtag.py \
+  --sumstats "MTAGMDDsummary.txt,MTAGADsummary.txt" \
+  --out ~/MTAG_results/MDD_AD/mtag_results \
+  --n_min 0.0 \
+  --force \
+  --stream_stdout
+
+# Mixed anxiety and depressive disorder and AD (MADD-AD)
+mkdir -p ~/MTAG_results/MADD_AD
+
+python mtag.py \
+  --sumstats "MTAGMADDsummary.txt,MTAGADsummary.txt" \
+  --out ~/MTAG_results/MADD_AD/mtag_results \
+  --n_min 0.0 \
+  --force \
+  --stream_stdout
+
+# ================================
+# Step 6. Check MTAG results
+# ================================
+
+# Trait 1: Depression-related phenotype
+# Trait 2: Combined AD GWAS (N = 472,868)
+
+tail -n 10 ~/MTAG_results/DD_AD/mtag_results.log
+tail -n 10 ~/MTAG_results/MDD_AD/mtag_results.log
+tail -n 10 ~/MTAG_results/MADD_AD/mtag_results.log
+
+# Number of SNPs retained in the study
+# DD_AD   : 7,963,972
+# MDD_AD  : 7,396,365
+# MADD_AD : 6,178,324
