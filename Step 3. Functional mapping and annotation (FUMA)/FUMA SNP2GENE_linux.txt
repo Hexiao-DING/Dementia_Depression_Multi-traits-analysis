@@ -1,0 +1,44 @@
+# ===============================================================
+# Local execution of FUMA SNP2GENE locus identification
+# ===============================================================
+
+# FUMA-webapp source commit
+# 17eff87f72cb0b7a7fc8b2b378bd0681a22003b1
+
+# Step 1. Download and verify the official FUMA source code
+python3 fetch_source.py
+
+# Step 2. Prepare GWAS and LD reference inputs
+# Place the prepared LD intermediate tables in ../ld/
+# Reference population: 1000 Genomes Phase 3 EUR
+# Genome assembly: GRCh37
+
+python3 prepare.py AD DD MDD MADD
+
+# Step 3. Identify independent significant SNPs and lead SNPs
+# Genome-wide significance threshold: P < 5e-8
+# Independent significant SNPs: r2 < 0.6
+# Lead SNPs: r2 < 0.1
+# Candidate SNPs: r2 >= 0.6
+# GWAS candidate P-value threshold: 0.05
+# Genomic risk locus merging distance: 500 kb
+# Exclude the MHC region
+
+conda activate py27
+
+# First-pass phenotype-specific locus identification
+# MAF threshold: 0
+
+python run_official.py AD_DD AD_MADD AD_MDD DD_AD MDD_AD
+
+# Second-pass locus identification using prepared pooled inputs
+# MAF threshold: 0.01
+
+python run_official.py AD_pooled DD_pooled MDD_pooled MADD_pooled
+
+conda deactivate
+
+# Step 4. Validate locus identification results
+python3 confirm.py
+
+cat comparison.tsv
