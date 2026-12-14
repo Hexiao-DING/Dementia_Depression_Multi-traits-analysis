@@ -19,6 +19,7 @@ library(MungeSumstats)
 library(rtracklayer)
 setwd("D:/Projects_data&code/Stage1_bioinformatics_ADandDepression/Data/GWAS")
 
+
 # ===============================================================
 # Step 1. Alzheimer's disease (GCST90012877, build hg19)
 # ===============================================================
@@ -30,12 +31,12 @@ name_mapping <- c(
   variant_id = "SNP",
   chromosome = "CHR",
   base_pair_location = "BP",
-  GWAS_BETA = "beta",
-  GWAS_SE = "se",
-  GWAS_P = "pval",
+  beta = "beta",
+  standard_error = "se",
+  p_value = "pval",
   effect_allele_frequency = "FRQ"
 )
-names(ad) <- name_mapping[names(ad)]
+setnames(ad, names(name_mapping), unname(name_mapping))
 
 # Add derived variables
 ad$N <- 472868
@@ -52,6 +53,7 @@ format_sumstats(
   path = ad,
   ref_genome = "GRCh37",
   dbSNP = 144,
+  force_new = TRUE,
   save_path = "Format_sumstats_data/AD37.tsv.gz"
 )
 
@@ -65,7 +67,8 @@ ad_ldsc <- ad %>% select(SNP, CHR, BP, A2, A1, beta, se, pval, N, FRQ, MAF)
 
 write.table(ad_mtag, "MTAG_input_data/MTAGADsummary.txt", sep = "\t", row.names = FALSE, quote = FALSE)
 write.table(ad_ldsc, "LDSC_input_data/LDSCADsummary.txt", sep = "\t", row.names = FALSE, quote = FALSE)
-write.table(ad_ldsc, "Format_sumstats_data/ADsummary.txt", sep = "\t", row.names = FALSE, quote = FALSE)
+write.table(ad_ldsc, "Final_processed_data/ADsummary.txt", sep = "\t", row.names = FALSE, quote = FALSE)
+
 
 # ===============================================================
 # Step 2. Cognitive Performance (GCST006572, build hg19)
