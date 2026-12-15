@@ -74,7 +74,7 @@ analysis_list <- list(
       "rs50871", "rs76692930", "rs34231843", "rs202063629", "rs41542613",
       "rs12610995", "rs10416517", "rs7246915", "rs10156", "rs74253367",
       "rs4500861", "rs7259298", "rs11083773", "rs6509227", "rs73050374",
-      "rs11666698"
+      "rs11666698", "rs72626213"
     )
   ),
   
@@ -191,4 +191,3 @@ for(pair_name in names(analysis_list)){
   message("Finished: ",pair_name)
 }
 
-dev.off()
