@@ -190,9 +190,8 @@ run_coloc <- function(pair){
     
     # -------------------- coloc input --------------------
     
-    D1 <- list(snp=dat$SNP,beta=dat$beta1,varbeta=dat$se1^2,type=get_type(trait1))
-    
-    D2 <- list(snp=dat$SNP,beta=dat$beta2,varbeta=dat$se2^2,type=get_type(trait2))
+    D1 <- list(snp=dat$SNP,beta=dat$beta1,varbeta=dat$se1^2,type=trait_type[[trait1]])
+    D2 <- list(snp=dat$SNP,beta=dat$beta2,varbeta=dat$se2^2,type=trait_type[[trait2]])
     
     
     if(trait1=="CP") D1$sdY <- 1
