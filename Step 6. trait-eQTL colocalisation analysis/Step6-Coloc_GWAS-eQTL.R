@@ -20,7 +20,20 @@ out_dir <- file.path(root,"Files/Coloc_results/GWAS_eQTL_allpairs_v7")
 tissue_dir <- file.path(out_dir,"by_tissue")
 
 selected_pairs <- c("DD_DEM","MADD_DEM","DD_CP","MDD_CP","MADD_CP","MADD_UD","DD_VD","MADD_VD","MADD_LBD")
-# To analyze more than the original 9 pairs, add their names to selected_pairs.
+
+# The nine phenotype pairs listed above were analyzed using coloc.abf().
+# SRD–dementia (MDD_DEM in the original filenames) was analyzed separately
+# using a NumPy implementation of the approximate Bayes factor framework.
+# Two candidate SNPs (rs8106922 and rs405509) met the stage-1 PP.H4 >= 0.70
+# criterion and were evaluated against all 48 GTEx v7 tissues.
+#
+# The same genomic window, association priors and effect-size priors were used.
+# The Python implementation was validated against the existing coloc.abf()
+# results for rs8106922 in MADD_DEM.
+#
+# See Step6-Coloc_SRD-DEM.py for the supplementary analysis and final merging.
+
+
 window <- 200000
 min_trait_pp <- 0.7
 p1 <- 1e-4; p2 <- 1e-4; p12 <- 5e-6
