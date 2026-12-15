@@ -18,7 +18,7 @@ p12 <- 5e-6
 
 # -------------------- Read GWAS-eQTL coloc results --------------------
 coloc_all <- fread(input_file)
-coloc_sel <- coloc_all[PP.H4>0.7 & grepl("Brain",Tissue,ignore.case=TRUE)]
+coloc_sel <- coloc_all[PP.H4>=0.70 & grepl("Brain",Tissue,ignore.case=TRUE)]
 
 message("Selected GWAS-eQTL loci: ",nrow(coloc_sel))
 
@@ -87,7 +87,7 @@ for(i in seq_len(nrow(coloc_sel))){
   
   sensitivity(
     res,
-    rule="H4 > 0.7",
+    rule="H4 >= 0.70",
     npoints=100,
     plot.manhattans=TRUE
   )
